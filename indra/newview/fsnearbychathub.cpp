@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsnearbychathub.h"
+#include "fsaidelegate.h"
 
 #include "chatbar_as_cmdline.h"
 #include "fscommon.h"
@@ -475,6 +476,8 @@ void FSNearbyChat::onDefaultChatBarButtonClicked()
 
 void FSNearbyChat::sendChatFromViewer(const LLWString& wtext, const LLWString& out_text, EChatType type, bool animate, S32 channel)
 {
+    if (!out_text.empty() && type != CHAT_TYPE_START && type != CHAT_TYPE_STOP)
+        FSAIDelegate::humanInput();
     std::string utf8_out_text = wstring_to_utf8str(out_text);
     std::string utf8_text = wstring_to_utf8str(wtext);
 
@@ -667,6 +670,8 @@ void FSNearbyChat::handleChatBarKeystroke(LLUICtrl* source, S32 channel /* = 0 *
     // to eat trailing spaces that might be part of a gesture.
     LLWStringUtil::trimHead(raw_text);
     size_t length = raw_text.length();
+    if (length > 0)
+        FSAIDelegate::humanInput();
 
     LLWString prefix;
     if (length > 3)

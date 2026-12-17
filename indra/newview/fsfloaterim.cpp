@@ -30,6 +30,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "fsfloaterim.h"
+#include "fsaidelegate.h"
 
 #include "fschathistory.h"
 #include "fschatoptionsmenu.h"
@@ -1734,6 +1735,7 @@ void FSFloaterIM::onInputEditorKeystroke()
 {
     if (!mInputEditor->getText().empty())
     {
+        FSAIDelegate::humanInput();
         setTyping(true);
     }
     else

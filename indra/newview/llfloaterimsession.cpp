@@ -25,7 +25,6 @@
  */
 
 #include "llviewerprecompiledheaders.h"
-#include "fsaidelegate.h"
 
 #if 0
 #include "llfloaterimsession.h"
@@ -1016,8 +1015,6 @@ void LLFloaterIMSession::onInputEditorKeystroke(LLTextEditor* caller, void* user
         im_box->flashConversationItemWidget(self->mSessionID,false);
     }
     std::string text = self->mInputEditor->getText();
-    if (!text.empty())
-        FSAIDelegate::humanInput();
 
         // Deleting all text counts as stopping typing.
     self->setTyping(!text.empty());

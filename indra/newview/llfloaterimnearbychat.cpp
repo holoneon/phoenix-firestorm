@@ -25,7 +25,6 @@
  */
 
 #include "llviewerprecompiledheaders.h"
-#include "fsaidelegate.h"
 
 #if 0
 
@@ -549,8 +548,6 @@ void LLFloaterIMNearbyChat::onChatBoxKeystroke()
     LLWStringUtil::trimHead(raw_text);
 
     auto length = raw_text.length();
-    if (length > 0)
-        FSAIDelegate::humanInput();
 
     if( (length > 0) && (raw_text[0] != '/') )  // forward slash is used for escape (eg. emote) sequences
     {
@@ -810,7 +807,6 @@ void LLFloaterIMNearbyChat::sendChatFromViewer(const std::string &utf8text, ECha
 
 void LLFloaterIMNearbyChat::sendChatFromViewer(const LLWString &wtext, EChatType type, bool animate)
 {
-    FSAIDelegate::humanInput();
     // Look for "/20 foo" channel chats.
     S32 channel = 0;
     LLWString out_text = stripChannelNumber(wtext, &channel);

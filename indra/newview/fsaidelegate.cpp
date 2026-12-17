@@ -9,7 +9,7 @@
 #include "llbufferstream.h"
 #include "llcorehttputil.h"
 #include "llcoros.h"
-#include "llfloaterimnearbychat.h"
+#include "fsnearbychathub.h"
 #include "llimview.h"
 #include "llmutelist.h"
 #include "llnotificationsutil.h"
@@ -109,7 +109,7 @@ bool sendText(const LLUUID& sender, const LLUUID& session, const std::string& te
     // gestures or tool requests; a stock viewer sees the attribution too.
     const std::string output = "[AI] " + utf8str_truncate(text, 480);
     if (session.isNull())
-        LLFloaterIMNearbyChat::sendChatFromViewer(output, CHAT_TYPE_NORMAL, false);
+        FSNearbyChat::instance().sendChatFromViewer(output, CHAT_TYPE_NORMAL, false);
     else
         LLIMModel::sendMessage(output, session, sender, IM_NOTHING_SPECIAL);
     return true;
