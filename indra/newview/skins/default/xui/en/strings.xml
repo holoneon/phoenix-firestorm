@@ -2743,8 +2743,8 @@ name="Command_360_Capture_Label">360° Snapshot</string>
   <string name="Command_Avatar_Label">Avatar Welcome Pack</string>
   <string name="Command_Build_Label">Build</string>
   <string name="Command_Chat_Label">Conversations</string>
-  <string name="Command_HoloAI_Label">AI Delegate</string>
-  <string name="Command_HoloAI_Tooltip">Toggle AI conversation delegate (pressed = AI; unpressed = human)</string>
+  <string name="Command_HoloAI_Label">Yvridio</string>
+  <string name="Command_HoloAI_Tooltip">Yvridio: switch conversation control (pressed = AI; unpressed = human)</string>
   <string name="Command_Conversations_Label">Conversations</string>
   <string name="Command_Compass_Label">Compass</string>
   <string name="Command_Destinations_Label">Destinations</string>

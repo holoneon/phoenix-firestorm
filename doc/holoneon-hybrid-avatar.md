@@ -26,7 +26,7 @@ not a credential vault; for production use a server-side credential or OS secret
 ## Exercise
 
 Build the OpenSim viewer (the feature is disabled in regular Second Life builds).
-Add the new AI Delegate button using Firestorm's toolbar customization. The button is
+Add the new Yvridio button using Firestorm's toolbar customization. The button is
 disabled without configuration or when outside an eligible OpenSim session. Pressed = AI,
 unpressed = human. It starts off; typing or sending manually turns it off.
 The prototype does not automate movement or manipulate inventory, money or permissions.
