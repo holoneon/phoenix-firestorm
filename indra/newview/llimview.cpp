@@ -25,6 +25,7 @@
  */
 
 #include "llviewerprecompiledheaders.h"
+#include "fsaidelegate.h"
 
 #include "llimview.h"
 
@@ -2381,6 +2382,7 @@ void LLIMModel::sendMessage(const std::string& utf8_text,
                      const LLUUID& other_participant_id,
                      EInstantMessage dialog)
 {
+    FSAIDelegate::humanInput();
     //<FS:TS> FIRE-787: break up too long chat lines into multiple messages
     size_t split = MAX_MSG_BUF_SIZE - 1;
     size_t pos = 0;

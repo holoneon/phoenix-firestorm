@@ -25,6 +25,7 @@
  */
 
 #include "llviewerprecompiledheaders.h"
+#include "fsaidelegate.h"
 #include "llviewermessage.h"
 
 // Linden libraries
@@ -3455,6 +3456,14 @@ void process_chat_from_simulator(LLMessageSystem *msg, void **user_data)
 
         if (mesg != "")
         {
+
+            // Holoneon: only accepted, fully audible normal avatar chat, after filters.
+            if (chat.mSourceType == CHAT_SOURCE_AGENT && chat.mChatType == CHAT_TYPE_NORMAL &&
+                chat.mChatStyle != CHAT_STYLE_IRC && is_audible && !is_muted &&
+                !is_do_not_disturb && chat.mText == mesg && from_id != gAgentID)
+            {
+                FSAIDelegate::nearby(from_id, chat.mFromName, chat.mText);
+            }
 
             // <FS:PP> FIRE-36367 Ability to play a sound when someone talks in Nearby Chat
             if (chat.mSourceType == CHAT_SOURCE_AGENT &&

@@ -25,6 +25,7 @@
  */
 
 #include "llviewerprecompiledheaders.h"
+#include "fsaidelegate.h"
 
 #ifdef INCLUDE_VLD
 #define VLD_FORCE_ENABLE 1
@@ -12761,6 +12762,9 @@ static void register_agent_ui_callbacks()
     // Note: executes before LLToolBar::createButton and before menu builds
     LLUICtrl::EnableCallbackRegistry::Registrar& global_enable = LLUICtrl::EnableCallbackRegistry::defaultRegistrar();
     LLUICtrl::CommitCallbackRegistry::Registrar& global_commit = LLUICtrl::CommitCallbackRegistry::defaultRegistrar();
+    global_commit.add("HoloAI.Toggle", boost::bind(&FSAIDelegate::toggle));
+    global_enable.add("HoloAI.CanToggle", boost::bind(&FSAIDelegate::canToggle));
+    global_enable.add("HoloAI.IsActive", boost::bind(&FSAIDelegate::isActive));
     global_commit.add("Agent.toggleFlying", boost::bind(&LLAgent::toggleFlying));
     global_enable.add("Agent.enableFlyLand", boost::bind(&enable_fly_land));
     global_enable.add("Agent.enableFlying", boost::bind(&LLAgent::enableFlying)); // <FS:Ansariel> Keep this

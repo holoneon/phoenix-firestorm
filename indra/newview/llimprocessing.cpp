@@ -25,6 +25,7 @@
 */
 
 #include "llviewerprecompiledheaders.h"
+#include "fsaidelegate.h"
 
 #include "llimprocessing.h"
 
@@ -1293,6 +1294,14 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
                         notice_name.empty() ? LLSD(message) : LLSD(),
                         false,
                         keyword_alert_performed);
+
+                    // Holoneon: only live, accepted P2P IMs, not service history or notices.
+                    if (offline == IM_ONLINE && !from_group && !region_message &&
+                        notice_name.empty() && from_id.notNull() && from_id != gAgentID &&
+                        to_id == gAgentID && RlvActions::canReceiveIM(from_id))
+                    {
+                        FSAIDelegate::directIM(from_id, session_id, name, message);
+                    }
                 }
                 else
                 {

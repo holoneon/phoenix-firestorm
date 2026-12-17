@@ -61,6 +61,15 @@
            checkbox_control="FSShowOnscreenConsole"
            />
     <!-- </FS:minerjr> [FIRE-35039] -->    
+  <command name="holo_ai_delegate"
+           available_in_toybox="true"
+           icon="Command_Chat_Icon"
+           label_ref="Command_HoloAI_Label"
+           tooltip_ref="Command_HoloAI_Tooltip"
+           execute_function="HoloAI.Toggle"
+           is_enabled_function="HoloAI.CanToggle"
+           is_running_function="HoloAI.IsActive"
+           />
   <command name="compass"
            available_in_toybox="false"
            icon="Command_Compass_Icon"

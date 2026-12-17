@@ -116,6 +116,7 @@ set(viewer_SOURCE_FILES
     fscommon.cpp
     fsconsoleutils.cpp
     fscontactsfriendsmenu.cpp
+    fsaidelegate.cpp
     fsdata.cpp
     fsdroptarget.cpp
     fsexportperms.cpp
@@ -996,6 +997,7 @@ set(viewer_HEADER_FILES
     fscommon.h
     fsconsoleutils.h
     fscontactsfriendsmenu.h
+    fsaidelegate.h
     fsdata.h
     fsdroptarget.h
     fsexportperms.h
