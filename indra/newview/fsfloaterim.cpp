@@ -292,7 +292,15 @@ void FSFloaterIM::confirmSnooze()
         LLSD args;
         args["DURATION"] = gSavedSettings.getS32("GroupSnoozeTime");
 
-        LLNotificationsUtil::add("SnoozeDuration", args, LLSD(), boost::bind(&FSFloaterIM::snoozeDurationCallback, this, _1, _2));
+        LLNotificationsUtil::add("SnoozeDuration", args, LLSD(),
+            [handle = getDerivedHandle<FSFloaterIM>()](const LLSD& notification, const LLSD& response)
+            {
+                // the session can be closed while the dialog is open
+                if (FSFloaterIM* self = handle.get())
+                {
+                    self->snoozeDurationCallback(notification, response);
+                }
+            });
         return;
     }
 
@@ -520,7 +528,7 @@ void FSFloaterIM::sendMsgFromInputEditor(EChatType type)
                             {
                                 str_version_tag = "Unofficial";
                             }
-                            if( viewer_maturity == LLVersionInfo::FSViewerMaturity::STREAMING_VIEWER )
+                            else if( viewer_maturity == LLVersionInfo::FSViewerMaturity::STREAMING_VIEWER )
                             {
                                 str_version_tag = "Streaming";
                             }
@@ -784,7 +792,15 @@ void FSFloaterIM::onSysinfoButtonClicked()
     args["SYSINFO"] = system_info["Part1"].asString() + system_info["Part2"].asString();
     args["Part1"] = system_info["Part1"];
     args["Part2"] = system_info["Part2"];
-    LLNotificationsUtil::add("SendSysinfoToIM",args,LLSD(),boost::bind(&FSFloaterIM::onSendSysinfo,this,_1,_2));
+    LLNotificationsUtil::add("SendSysinfoToIM", args, LLSD(),
+        [handle = getDerivedHandle<FSFloaterIM>()](const LLSD& notification, const LLSD& response)
+        {
+            // the session can be closed while the dialog is open
+            if (FSFloaterIM* self = handle.get())
+            {
+                self->onSendSysinfo(notification, response);
+            }
+        });
 }
 
 bool FSFloaterIM::onSendSysinfo(const LLSD& notification, const LLSD& response)
@@ -2509,7 +2525,14 @@ void FSFloaterIM::addSessionParticipants(const uuid_vec_t& uuids)
         LLSD args;
 
         LLNotificationsUtil::add("ConfirmAddingChatParticipants", args, payload,
-                boost::bind(&FSFloaterIM::addP2PSessionParticipants, this, _1, _2, uuids));
+                [handle = getDerivedHandle<FSFloaterIM>(), uuids](const LLSD& notification, const LLSD& response)
+                {
+                    // the session can be closed while the dialog is open
+                    if (FSFloaterIM* self = handle.get())
+                    {
+                        self->addP2PSessionParticipants(notification, response, uuids);
+                    }
+                });
     }
     else
     {
