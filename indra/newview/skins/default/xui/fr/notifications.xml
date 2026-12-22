@@ -420,7 +420,7 @@ Vous n&apos;avez pas suffisamment de L$ pour rejoindre ce groupe.
 		La création de ce groupe coûtera L$[COST].
 Les groupes doivent comporter plus d&apos;un membre, sinon ils sont supprimés.
 Veuillez inviter des membres d&apos;ici 48 heures.
-		<usetemplate canceltext="Annuler" name="okcancelbuttons" notext="Annuler" yestext="Créer un groupe pour 100 L$"/>
+		<usetemplate canceltext="Annuler" name="okcancelbuttons" notext="Annuler" yestext="Créer un groupe pour [COST] L$"/>
 	</notification>
 	<notification name="JoinGroupInaccessible">
 		Vous n&apos;avez pas accès à ce groupe.
@@ -760,6 +760,8 @@ L&apos;objet est peut-être inaccessible ou a peut-être été supprimé.
 	<notification name="UnsupportedHardware">
 		Votre ordinateur ne satisfait pas la configuration système requise pour [APP_NAME]. Les performances risquent d&apos;être médiocres. Malheureusement, la section [SUPPORT_SITE] n&apos;offre aucune aide pour les problèmes de configuration système.
 
+[MINSPECS]
+
 Consulter [_URL] pour en savoir plus ?
 		<url name="url" option="0">
 			https://wiki.firestormviewer.org/fs_system_requirements
@@ -960,13 +962,13 @@ Solution de contournement : cliquez avec le bouton droit sur l'application [APP_
 [FILE]
 	</notification>
 	<notification name="SoundFileInvalidTooLong">
-		Le fichier audio est trop long (10 secondes maximum) :
+		Le fichier audio est trop long ([MAX_LENGTH] secondes maximum) :
 [FILE]
 	</notification>
 	<notification name="ProblemWithFile">
 		Problème avec le fichier [FILE] :
 
-[ERROR]
+[REASON]
 	</notification>
 	<notification name="CannotOpenTemporarySoundFile">
 		Impossible d&apos;ouvrir le fichier son compressé temporaire : [FILE]
@@ -998,7 +1000,7 @@ Solution de contournement : cliquez avec le bouton droit sur l'application [APP_
 Veuillez réessayer ultérieurement.
 	</notification>
 	<notification name="CannotUploadSnapshotEmailTooBig">
-		Impossible de transférer l'image [FICHIER] pour la raison suivante : [MOTIF].
+		Impossible de transférer l'image [FILE] pour la raison suivante : [REASON].
 
 Le fichier est peut-être trop lourd, essayez de réduire la résolution, la qualité ou réessayez plus tard.
 	</notification>
@@ -5309,8 +5311,11 @@ Ils peuvent utiliser http://opensimulator.org/wiki/inventory pour résoudre les 
 		<usetemplate canceltext="Annuler" name="yesnocancelbuttons" notext="Mode courant" yestext="Tous les modes"/>
 	</notification>
 	<notification name="PreferenceChatDeleteTranscripts">
-		Cela supprimera les transcriptions de toutes les conversations précédentes. La liste des conversations passées ne sera pas affectée. Tous les fichiers avec les suffixes .txt et txt.backup dans le dossier [FOLDER] seront supprimés.
+		Cette opération supprime les fichiers de transcription locaux et l'historique téléchargé du service de chat. Les enregistrements distants sont conservés, mais les lignes du service situées au niveau ou en dessous de la limite de suppression enregistrée restent masquées localement. La liste des conversations passées n'est pas affectée.
 		<usetemplate ignoretext="Confirmer avant la suppression des transcriptions" name="okcancelignore" notext="Annuler" yestext="OK"/>
+	</notification>
+	<notification name="ChatServiceHistoryDeleteFailed">
+		Certains éléments de l'historique local n'ont pas pu être supprimés en toute sécurité. L'historique reste masqué jusqu'à ce que la suppression des transcriptions aboutisse.
 	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Impossible de déplacer les fichiers. Chemin précédent rétabli.
@@ -5983,5 +5988,103 @@ Cela supprime uniquement le dossier et ses liens favoris. Les éléments origina
 		Impossible de créer le dossier d'éléments portables favoris "[FOLDER_NAME]".
 Les noms de dossier ne doivent pas contenir / ou \.
 			<usetemplate name="okbutton" yestext="OK"/>
+	</notification>
+	<notification name="FSCameraLinkTeleport">
+Cette vue de caméra se trouve à &lt;nolink&gt;[REGION]&lt;/nolink&gt;. Vous voulez vous téléporter et afficher la vue à votre arrivée ?
+	<usetemplate name="okcancelbuttons" notext="Cancel" yestext="Teleport"/>
+	</notification>
+	<notification name="FSCameraLinkCopied">
+Le lien vers la caméra pour &lt;nolink&gt;[REGION]&lt;/nolink&gt; a été copié dans le presse-papiers.
+	</notification>
+	<notification name="FSCameraLinkInvalid">
+Ce lien vers la caméra n'est pas valide : sa région, sa position, son point de mise au point ou son champ de vision sont manquants ou hors limites.
+	</notification>
+	<notification name="FSCameraLinkNoRegion">
+Impossible d'établir une connexion avec la caméra : la caméra ne se trouve pas dans une région.
+	</notification>
+	<notification name="FSCameraLinkRlvCamera">
+Impossible de suivre le lien de la caméra : votre caméra est soumise à des restrictions imposées par RLVa.
+	</notification>
+	<notification name="FSCameraLinkRlvDistance">
+Impossible de suivre le lien de la caméra : la vue se trouve au-delà de la portée autorisée par RLVa.
+	</notification>
+	<notification name="FSCameraLinkRlvTeleport">
+Impossible de suivre le lien de la caméra : les téléportations sont limitées par RLVa.
+	</notification>
+	<notification name="FSCameraLinkRlvLocation">
+Impossible de créer un lien vers la caméra : les noms des zones sont masqués par RLVa.
+	</notification>
+	<notification name="FSCameraLinkGaveUp">
+La vue de la caméra dans &lt;nolink&gt;[REGION]&lt;/nolink&gt; a été interrompue : vous n'êtes pas arrivé dans cette région dans la minute qui a suivi.
+	</notification>
+	<notification name="FSCameraLinkTargetGone">
+La cible suivie a disparu ; la caméra est revenue au point de suivi initial.
+	</notification>
+	<notification name="FSCameraLinkTargetLost">
+La cible suivie a été perdue, la caméra est restée en place. Appuyez sur la touche Échap pour revenir.
+	</notification>
+	<notification name="FSCameraLinkNoTarget">
+Rien à suivre : cliquez d'abord sur l'objet ou l'avatar en maintenant la touche Alt enfoncée (ou sélectionnez un objet), puis enregistrez la vue de la caméra.
+	</notification>
+	<notification name="FSCameraLinkTargetTooFar">
+La cible est trop éloignée de la caméra. Commencez par rapprocher la caméra de celle-ci.
+	</notification>
+	<notification name="FSCameraTourInterfaceHidden">
+L'interface est masquée pendant la lecture de la visite guidée. La touche Échap permet d'arrêter la visite et de faire réapparaître l'interface utilisateur.
+	</notification>
+	<notification name="FSCameraTourNoneInReach">
+Ce circuit ne peut pas être suivi à partir d'ici : ses étapes nécessitent une téléportation ou se trouvent au-delà de la portée autorisée par RLVa pour votre caméra. Rapprochez-vous de son point de départ.
+	</notification>
+	<notification name="FSCameraTourCopied">
+Le parcours de caméra « [NAME] » a été copié dans le presse-papiers (étapes : [COUNT]).
+	</notification>
+	<notification name="FSCameraTourPasted">
+Le parcours de caméra « [NAME] » a été ajouté à partir du presse-papiers (étapes : [COUNT]).
+	</notification>
+	<notification name="FSCameraLinksCopied">
+Les liens vers les caméras ont été copiés dans le presse-papiers.
+	</notification>
+	<notification label="Camera Tour" name="FSCameraTourName">
+Nom de la visite guidée par caméra :
+		<form name="form">
+			<button name="Cancel" text="Annuler"/>
+		</form>
+	</notification>
+	<notification label="Camera Tour" name="FSCameraTourStopName">
+Nom de l'étape du circuit :
+		<form name="form">
+			<button name="Cancel" text="Annuler"/>
+		</form>
+	</notification>
+	<notification name="FSCameraTourDelete">
+Souhaitez-vous supprimer le parcours virtuel « [NAME] » ? Ses signets seront conservés dans votre liste de signets.
+		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="Supprimer"/>
+	</notification>
+	<notification name="FSCameraBookmarkPasteNone">
+Le presse-papiers ne contient aucun lien de caméra valide à ajouter.
+	</notification>
+	<notification name="FSCameraBookmarkAlreadySaved">
+Cette vue de la caméra est déjà enregistrée dans les signets.
+	</notification>
+	<notification name="FSCameraBookmarksPasted">
+Signets de caméra ajoutés à partir du presse-papiers : [ADDED]. Déjà enregistrés : [SKIPPED]. Non valides : [INVALID].
+	</notification>
+	<notification label="Camera Bookmark" name="FSCameraBookmarkName">
+Nom du signet de la caméra :
+		<form name="form">
+			<button name="Cancel" text="Annuler"/>
+		</form>
+	</notification>
+	<notification name="FSCameraBookmarkDelete">
+Souhaitez-vous supprimer le signet de caméra « [NAME] » ?
+		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="Supprimer"/>
+	</notification>
+	<notification name="FSCameraBookmarksDelete">
+Souhaitez-vous supprimer les [COUNT] signets de caméra sélectionnés ?
+		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="Supprimer"/>
+	</notification>
+	<notification name="FSCameraBookmarkUpdate">
+Définir le signet de caméra « [NAME] » sur la vue actuelle de la caméra ? L'ancienne vue est remplacée.
+		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="Remplacer"/>
 	</notification>
 </notifications>
