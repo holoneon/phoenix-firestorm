@@ -51,6 +51,45 @@ constexpr U32 EXTRA_SOUND_CHANNELS = 10;
 
 FMOD_RESULT F_CALL windCallback(FMOD_DSP_STATE *dsp_state, float *inbuffer, float *outbuffer, unsigned int length, int inchannels, int *outchannels);
 
+#if FMOD_VERSION >= 0x00020400
+static FMOD_RESULT F_CALL windProcessCallback(
+    FMOD_DSP_STATE *dsp_state,
+    unsigned int length,
+    const FMOD_DSP_BUFFER *,
+    const FMOD_DSP_BUFFER *outbuffer)
+{
+    if (!outbuffer || !outbuffer->buffer ||
+        outbuffer->numchannels != 2)
+    {
+        return FMOD_ERR_INVALID_PARAM;
+    }
+
+    using WindGen =
+        LLWindGen<LLAudioEngine_FMODSTUDIO::MIXBUFFERFORMAT>;
+
+    void *userdata = nullptr;
+    FMOD_RESULT result =
+        dsp_state->functions->getuserdata(dsp_state, &userdata);
+
+    if (result == FMOD_OK && userdata)
+    {
+        static_cast<WindGen *>(userdata)->windGenerate(
+            outbuffer->buffer, length);
+    }
+    else
+    {
+        // Produce silence if the wind generator is unavailable.
+        for (unsigned int i = 0; i < length * 2; ++i)
+        {
+            outbuffer->buffer[i] = 0.0f;
+        }
+    }
+
+    return FMOD_OK;
+}
+#endif
+
+
 FMOD::ChannelGroup *LLAudioEngine_FMODSTUDIO::mChannelGroups[LLAudioEngine::AUDIO_TYPE_COUNT] = {0};
 
 static inline bool Check_FMOD_Error(FMOD_RESULT result, const char *string)
@@ -549,7 +588,15 @@ bool LLAudioEngine_FMODSTUDIO::initWind()
         memset(mWindDSPDesc, 0, sizeof(*mWindDSPDesc)); //Set everything to zero
         strncpy(mWindDSPDesc->name, "Wind Unit", sizeof(mWindDSPDesc->name));
         mWindDSPDesc->pluginsdkversion = FMOD_PLUGIN_SDK_VERSION;
+#if FMOD_VERSION >= 0x00020400
+        mWindDSPDesc->mode = FMOD_DSP_MODE_GENERATOR;
+        mWindDSPDesc->defaultcooldown = FMOD_DSP_COOLDOWN_INFINITE;
+        mWindDSPDesc->inchannels = 0;
+        mWindDSPDesc->outchannels = 2;
+        mWindDSPDesc->process = &windProcessCallback;
+#else
         mWindDSPDesc->read = &windCallback; // Assign callback - may be called from arbitrary threads
+#endif
         if (Check_FMOD_Error(mSystem->createDSP(mWindDSPDesc, &mWindDSP), "FMOD::createDSP"))
             return false;
 
@@ -572,11 +619,13 @@ bool LLAudioEngine_FMODSTUDIO::initWind()
             cleanupWind();
             return false;
         }
+#if FMOD_VERSION < 0x00020400
         if (Check_FMOD_Error(mWindDSP->setChannelFormat(FMOD_CHANNELMASK_STEREO, 2, mode), "FMOD::DSP::setChannelFormat"))
         {
             cleanupWind();
             return false;
         }
+#endif
     }
 
     // *TODO:  Should this guard against multiple plays?
