@@ -14738,6 +14738,19 @@ Unpacking: [UNPACK_TIME]s [USIZE]KB
 
     <notification
      icon="alertmodal.tga"
+     label="Holoneon passkey login"
+     name="HoloneonPasskeyLogin"
+     type="alertmodal">
+        Approve this login using your passkey in your web browser. When approval is complete, return here and click Continue Login. You have three minutes to complete approval.
+        <tag>confirm</tag>
+        <form name="form">
+            <button index="0" name="continue" text="Continue Login" default="true"/>
+            <button index="1" name="cancel" text="Cancel"/>
+        </form>
+    </notification>
+
+    <notification
+     icon="alertmodal.tga"
      label="Prompt for MFA Token"
      name="PromptMFAToken"
      type="alertmodal">

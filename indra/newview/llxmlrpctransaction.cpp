@@ -223,7 +223,14 @@ LLXMLRPCTransaction::Impl::Impl
         httpOpts->setDNSCacheTimeout(http_params["DNSCacheTimeout"].asInteger());
     }
 
-    bool vefifySSLCert = !gSavedSettings.getBOOL("NoVerifySSLCert");
+    const bool strict = http_params["holoneon_mfa_strict"].asBoolean();
+    bool vefifySSLCert = strict || !gSavedSettings.getBOOL("NoVerifySSLCert");
+    if (strict)
+    {
+        httpOpts->setFollowRedirects(false);
+        httpOpts->setRetries(0);
+        httpOpts->setSensitive(true);
+    }
     mCertStore = gSavedSettings.getString("CertStore");
 
     httpOpts->setSSLVerifyPeer(vefifySSLCert);

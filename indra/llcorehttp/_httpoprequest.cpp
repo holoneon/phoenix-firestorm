@@ -678,7 +678,11 @@ HttpStatus HttpOpRequest::prepareRequest(HttpService * service)
     mCurlHeaders = curl_slist_append(mCurlHeaders, "Keep-alive: 300");
 
     // Tracing
-    if (mTracing >= HTTP_TRACE_CURL_HEADERS)
+    if (mReqOptions && mReqOptions->getSensitive())
+    {
+        check_curl_easy_setopt(mCurlHandle, CURLOPT_VERBOSE, 0);
+    }
+    else if (mTracing >= HTTP_TRACE_CURL_HEADERS)
     {
         check_curl_easy_setopt(mCurlHandle, CURLOPT_VERBOSE, 1);
         check_curl_easy_setopt(mCurlHandle, CURLOPT_DEBUGDATA, this);
@@ -1079,6 +1083,9 @@ int HttpOpRequest::debugCallback(CURL * handle, curl_infotype info, char * buffe
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_NETWORK;
     HttpOpRequest::ptr_t op(HttpOpRequest::fromHandle<HttpOpRequest>(userdata));
+
+    if (op->mReqOptions && op->mReqOptions->getSensitive())
+        return 0;
 
     std::string safe_line;
     std::string tag;

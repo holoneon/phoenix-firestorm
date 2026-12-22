@@ -61,9 +61,14 @@ private:
     LLSD hidePasswd(const LLSD& data)
     {
         LLSD result(data);
-        if (result.has("params") && result["params"].has("passwd"))
+        if (result.has("params"))
         {
-            result["params"]["passwd"] = "*******";
+            for (const char* key : {"passwd", "token", "mfa_hash", "holoneon_mfa_secret",
+                                    "holoneon_mfa_challenge", "holoneon_mfa_attempt"})
+            {
+                if (result["params"].has(key))
+                    result["params"][key] = "*******";
+            }
         }
         return result;
     }
@@ -122,14 +127,14 @@ private:
 
 void LLLogin::Impl::connect(const std::string& uri, const LLSD& login_params)
 {
-    LL_DEBUGS("LLLogin") << " connect with uri '" << uri << "', login_params " << login_params << LL_ENDL;
+    LL_DEBUGS("LLLogin") << " connect with uri '" << uri << "', login_params " << hidePasswd(login_params) << LL_ENDL;
 
     // Launch a coroutine with our login_() method. Run the coroutine until
     // its first wait; at that point, return here.
     std::string coroname =
         LLCoros::instance().launch("LLLogin::Impl::login_", [=, this]() { loginCoro(uri, login_params); });
 
-    LL_DEBUGS("LLLogin") << " connected with uri '" << uri << "', login_params " << login_params << LL_ENDL;
+    LL_DEBUGS("LLLogin") << " connected with uri '" << uri << "', login_params " << hidePasswd(login_params) << LL_ENDL;
 }
 
 void LLLogin::Impl::loginCoro(std::string uri, LLSD login_params)
@@ -150,6 +155,13 @@ void LLLogin::Impl::loginCoro(std::string uri, LLSD login_params)
         LLSD::Integer attempts = 0;
 
         LLSD request(login_params);
+        const bool strict = request["http_params"]["holoneon_mfa_strict"].asBoolean();
+        if (strict && uri.compare(0, 8, "https://") != 0)
+        {
+            sendProgressEvent("offline", "fail.login", LLSDMap("reason", "key")
+                ("message", "Passkey login requires HTTPS."));
+            return;
+        }
         request["reply"] = loginReplyPump.getName();
         request["uri"] = uri;
         std::string status;
@@ -180,7 +192,10 @@ void LLLogin::Impl::loginCoro(std::string uri, LLSD login_params)
                 sendProgressEvent("offline", "downloading");
             }
 
-            LL_DEBUGS("LLLogin") << "Auth Response: " << mAuthResponse << LL_ENDL;
+            if (strict)
+                LL_DEBUGS("LLLogin") << "Secure login response status: " << mAuthResponse["status"].asString() << LL_ENDL;
+            else
+                LL_DEBUGS("LLLogin") << "Auth Response: " << mAuthResponse << LL_ENDL;
             status = mAuthResponse["status"].asString();
 
             // Okay, we've received our final status event for this
@@ -192,6 +207,12 @@ void LLLogin::Impl::loginCoro(std::string uri, LLSD login_params)
                 break;
             }
 
+            if (strict)
+            {
+                sendProgressEvent("offline", "fail.login", LLSDMap("reason", "key")
+                    ("message", "Secure login refused a redirect. Check the grid login URI."));
+                return;
+            }
             sendProgressEvent("offline", "indeterminate", mAuthResponse["responses"]);
 
             // Here the login service at the current URI is redirecting us

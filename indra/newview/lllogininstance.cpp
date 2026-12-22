@@ -56,6 +56,13 @@
 #include "llappviewer.h"
 #include "llsdserialize.h"
 #include "lltrans.h"
+#include "llweb.h"
+#include "llbase64.h"
+
+#include <openssl/rand.h>
+#include <openssl/sha.h>
+#include <openssl/crypto.h>
+#include <algorithm>
 
 #include <boost/regex.hpp>
 #include <sstream>
@@ -74,6 +81,38 @@ static const char * const TOS_REPLY_PUMP = "lllogininstance_tos_callback";
 static const char * const TOS_LISTENER_NAME = "lllogininstance_tos";
 
 std::string construct_start_string();
+
+namespace
+{
+    // Deliberately opt in only for the Holoneon development and production
+    // endpoints. Other grids retain their existing login protocol.
+    std::string holoneonApprovalPrefix(const std::string& uri)
+    {
+        if (uri == "https://hg.simbeach.com/" || uri == "https://hg.simbeach.com" ||
+            uri == "https://hg.simbeach.com/cgi-bin/login.cgi")
+            return "https://simbeach.com/mkey/viewer-mfa?attempt=";
+        if (uri == "https://login.holoneon.com/" || uri == "https://login.holoneon.com" ||
+            uri == "https://login.holoneon.com/cgi-bin/login.cgi")
+            return "https://holoneon.com/mkey/viewer-mfa?attempt=";
+        return {};
+    }
+
+    std::string mfaBase64Url(const U8* data, size_t len)
+    {
+        std::string value = LLBase64::encode(data, len);
+        std::replace(value.begin(), value.end(), '+', '-');
+        std::replace(value.begin(), value.end(), '/', '_');
+        while (!value.empty() && value.back() == '=')
+            value.pop_back();
+        return value;
+    }
+
+    bool validMfaAttempt(const std::string& value)
+    {
+        return value.size() == 64 &&
+            value.find_first_not_of("0123456789abcdef") == std::string::npos;
+    }
+}
 
 // LLLoginInstance
 //-----------------------------------------------------------------------------
@@ -128,7 +167,18 @@ void LLLoginInstance::connect(LLPointer<LLCredential> credentials)
 void LLLoginInstance::connect(const std::string& uri, LLPointer<LLCredential> credentials)
 {
     mAttemptComplete = false; // Reset attempt complete at this point!
+    clearHoloneonMfa();
+    mHoloneonLoginUri.clear();
     constructAuthParams(credentials);
+    if (!holoneonApprovalPrefix(uri).empty())
+    {
+        mHoloneonLoginUri = uri;
+        if (!prepareHoloneonMfa())
+        {
+            failHoloneonMfa("Could not initialize secure passkey login. Please try again.");
+            return;
+        }
+    }
     mLoginModule->connect(uri, mRequestData);
 }
 
@@ -146,7 +196,19 @@ void LLLoginInstance::reconnect()
         return;
     }
     // </FS:Beq>
-    mLoginModule->connect(uris.front(), mRequestData);
+    if (!mHoloneonLoginUri.empty())
+    {
+        // A normal retry (e.g. after ToS) starts a new challenge at the
+        // original HTTPS URI, never at a different grid's endpoint.
+        if (!prepareHoloneonMfa())
+        {
+            failHoloneonMfa("Could not initialize secure passkey login. Please try again.");
+            return;
+        }
+        mLoginModule->connect(mHoloneonLoginUri, mRequestData);
+    }
+    else
+        mLoginModule->connect(uris.front(), mRequestData);
     // <FS:Beq> Guard reconnect progress updates when no viewer window exists.
     // gViewerWindow->setShowProgress(true,!gSavedSettings.getBOOL("FSDisableLoginScreens"));
     if (gViewerWindow)
@@ -157,8 +219,118 @@ void LLLoginInstance::reconnect()
 void LLLoginInstance::disconnect()
 {
     mAttemptComplete = false; // Reset attempt complete at this point!
+    clearHoloneonMfa();
+    mHoloneonLoginUri.clear();
     mRequestData.clear();
     mLoginModule->disconnect();
+}
+
+void LLLoginInstance::clearHoloneonMfa()
+{
+    if (!mHoloneonMfaSecret.empty())
+        OPENSSL_cleanse(mHoloneonMfaSecret.data(), mHoloneonMfaSecret.size());
+    mHoloneonMfaSecret.clear();
+    mHoloneonMfaAttempt.clear();
+    if (mRequestData.has("params"))
+    {
+        mRequestData["params"].erase("holoneon_mfa_challenge");
+        mRequestData["params"].erase("holoneon_mfa_attempt");
+        mRequestData["params"].erase("holoneon_mfa_secret");
+    }
+}
+
+bool LLLoginInstance::prepareHoloneonMfa()
+{
+    clearHoloneonMfa();
+    U8 random[32];
+    if (RAND_bytes(random, sizeof(random)) != 1)
+    {
+        OPENSSL_cleanse(random, sizeof(random));
+        return false;
+    }
+    mHoloneonMfaSecret = mfaBase64Url(random, sizeof(random));
+    OPENSSL_cleanse(random, sizeof(random));
+    if (mHoloneonMfaSecret.size() != 43)
+        return false;
+    U8 digest[SHA256_DIGEST_LENGTH];
+    if (!SHA256(reinterpret_cast<const unsigned char*>(mHoloneonMfaSecret.data()),
+                mHoloneonMfaSecret.size(), digest))
+        return false;
+    mRequestData["params"]["holoneon_mfa_challenge"] = mfaBase64Url(digest, sizeof(digest));
+    mRequestData["http_params"]["holoneon_mfa_strict"] = true;
+    return true;
+}
+
+void LLLoginInstance::failHoloneonMfa(const std::string& message)
+{
+    clearHoloneonMfa();
+    mHoloneonLoginUri.clear();
+    mRequestData.clear();
+    mResponseData = LLSD::emptyMap();
+    mResponseData["reason"] = "key";
+    mResponseData["message"] = message;
+    mLoginState = "offline";
+    attemptComplete();
+}
+
+void LLLoginInstance::showHoloneonMfa(const LLSD& response)
+{
+    const std::string attempt = response["holoneon_mfa_attempt"].asString();
+    const std::string prefix = holoneonApprovalPrefix(mHoloneonLoginUri);
+    // Do not trust arbitrary URLs returned by a login server. The exact
+    // expected browser URL contains the attempt ID only, never the secret.
+    if (prefix.empty() || mHoloneonMfaSecret.empty() ||
+        !mHoloneonMfaAttempt.empty() || !validMfaAttempt(attempt) ||
+        response["holoneon_mfa_url"].asString() != prefix + attempt)
+    {
+        failHoloneonMfa("Invalid passkey login challenge. Please check your grid login URI.");
+        return;
+    }
+    mHoloneonMfaAttempt = attempt;
+    if (gViewerWindow)
+        gViewerWindow->setShowProgress(false, false);
+
+    LLSD payload;
+    payload["attempt"] = attempt;
+    LLNotificationsUtil::add("HoloneonPasskeyLogin", LLSD(), payload,
+        boost::bind(&LLLoginInstance::handleHoloneonMfa, this, _1, _2));
+    LLWeb::loadURLExternal(prefix + attempt);
+}
+
+bool LLLoginInstance::handleHoloneonMfa(const LLSD& notification, const LLSD& response)
+{
+    // Ignore old dialogs if a new login or disconnect replaced their attempt.
+    if (mHoloneonMfaAttempt.empty() ||
+        notification["payload"]["attempt"].asString() != mHoloneonMfaAttempt)
+        return true;
+
+    if (!response["continue"].asBoolean())
+    {
+        failHoloneonMfa("Passkey login cancelled.");
+        return true;
+    }
+
+    const std::string uri = mHoloneonLoginUri;
+    if (holoneonApprovalPrefix(uri).empty() || mHoloneonMfaSecret.empty())
+    {
+        failHoloneonMfa("Passkey login expired. Please try again.");
+        return true;
+    }
+
+    // The final request uses the original password and URI and sends the
+    // secret once. Do not preserve the proof in the reusable request data.
+    LLSD request(mRequestData);
+    request["params"].erase("holoneon_mfa_challenge");
+    request["params"]["holoneon_mfa_attempt"] = mHoloneonMfaAttempt;
+    request["params"]["holoneon_mfa_secret"] = mHoloneonMfaSecret;
+    request["http_params"]["holoneon_mfa_strict"] = true;
+    request["http_params"]["retries"] = 0;
+    clearHoloneonMfa();
+    mAttemptComplete = false;
+    if (gViewerWindow)
+        gViewerWindow->setShowProgress(true, !gSavedSettings.getBOOL("FSDisableLoginScreens"));
+    mLoginModule->connect(uri, request);
+    return true;
 }
 
 LLSD LLLoginInstance::getResponse()
@@ -297,7 +469,7 @@ void LLLoginInstance::constructAuthParams(LLPointer<LLCredential> user_credentia
             }
             else
             {
-                LL_DEBUGS("MFA") << "MFA hash is from secure store set to: " << mfa_hash << LL_ENDL;
+                LL_DEBUGS("MFA") << "MFA hash loaded from secure store" << LL_ENDL;
             }
             // </FS:Beq>
         }
@@ -313,7 +485,7 @@ void LLLoginInstance::constructAuthParams(LLPointer<LLCredential> user_credentia
         LL_WARNS() << "unable to access protected store for mfa_hash" << LL_ENDL;
     }
     request_params["mfa_hash"] = mfa_hash;
-    LL_DEBUGS("MFA") << "mfa_hash in request params is set to: " << request_params["mfa_hash"] << LL_ENDL; // <FS:Beq/> add some debug output for mfa_hash
+    LL_DEBUGS("MFA") << "MFA hash present: " << !mfa_hash.empty() << LL_ENDL; // <FS:Beq/> add some debug output for mfa_hash
 
     // Specify desired timeout/retry options
     LLSD http_params;
@@ -331,7 +503,7 @@ void LLLoginInstance::constructAuthParams(LLPointer<LLCredential> user_credentia
 
 bool LLLoginInstance::handleLoginEvent(const LLSD& event)
 {
-    LL_DEBUGS("LLLogin") << "LoginListener called!: \n" << event << LL_ENDL;
+    LL_DEBUGS("LLLogin") << "Login event: " << event["change"].asString() << LL_ENDL;
 
     if(!(event.has("state") && event.has("change") && event.has("progress")))
     {
@@ -367,6 +539,20 @@ void LLLoginInstance::handleLoginFailure(const LLSD& event)
     LL_DEBUGS("LLLogin") << "reason " << reason_response
                          << " message " << message_response
                          << LL_ENDL;
+
+    if (reason_response == "holoneon_mfa_required")
+    {
+        showHoloneonMfa(response);
+        return;
+    }
+    if (!mHoloneonLoginUri.empty() && reason_response == "CURLError")
+    {
+        // Do not offer the normal "trust this certificate" override on
+        // Holoneon secure login. Fix the TLS/network problem and try again.
+        failHoloneonMfa("Secure login connection failed. Check your network connection and the grid's TLS certificate.");
+        return;
+    }
+    clearHoloneonMfa();
 
     if (response.has("mfa_hash"))
     {
@@ -494,6 +680,8 @@ void LLLoginInstance::handleLoginSuccess(const LLSD& event)
     LL_INFOS("LLLogin") << "LLLoginInstance::handleLoginSuccess" << LL_ENDL;
 
     attemptComplete();
+    clearHoloneonMfa();
+    mHoloneonLoginUri.clear();
     mRequestData.clear();
 }
 
@@ -574,7 +762,7 @@ bool LLLoginInstance::handleMFAChallenge(LLSD const & notif, LLSD const & respon
 {
     bool continue_clicked = response["continue"].asBoolean();
     std::string token = response["token"].asString();
-    LL_DEBUGS("LLLogin") << "PromptMFAToken: response: " << response << " continue_clicked" << continue_clicked << LL_ENDL;
+    LL_DEBUGS("LLLogin") << "PromptMFAToken: continue_clicked " << continue_clicked << LL_ENDL;
 
     // strip out whitespace - SL-17034/BUG-231938
     token = boost::regex_replace(token, boost::regex("\\s"), "");
@@ -607,7 +795,7 @@ void LLLoginInstance::saveMFAHash(LLSD const& response)
                      << LL_ENDL;
     if (response.has("mfa_hash"))
     {
-        LL_DEBUGS("MFA") << "In saveMFAHash, mfa_hash: " << response["mfa_hash"].asString()
+        LL_DEBUGS("MFA") << "In saveMFAHash, MFA hash present"
                          << LL_ENDL;
     }
     else
@@ -619,7 +807,7 @@ void LLLoginInstance::saveMFAHash(LLSD const& response)
     if (response.has("mfa_hash") && gSavedSettings.getBOOL("RememberUser") && LLLoginInstance::getInstance()->saveMFA())
     {
         // <FS:Beq> add some debug output for mfa_hash
-        LL_DEBUGS("MFA") << "In saveMFAHash, mfa_hash: " << response["mfa_hash"].asString()
+        LL_DEBUGS("MFA") << "In saveMFAHash, MFA hash present"
                          << LL_ENDL;
         // </FS:Beq>
         gSecAPIHandler->addToProtectedMap("mfa_hash", grid, user_id, response["mfa_hash"]);

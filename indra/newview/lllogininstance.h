@@ -74,6 +74,11 @@ public:
 
 private:
     void constructAuthParams(LLPointer<LLCredential> user_credentials);
+    bool prepareHoloneonMfa();
+    void clearHoloneonMfa();
+    void failHoloneonMfa(const std::string& message);
+    void showHoloneonMfa(const LLSD& response);
+    bool handleHoloneonMfa(const LLSD& notification, const LLSD& response);
 
     bool handleLoginEvent(const LLSD& event);
     void handleLoginFailure(const LLSD& event);
@@ -93,6 +98,9 @@ private:
 
     std::string mLoginState;
     LLSD mRequestData;
+    std::string mHoloneonLoginUri;
+    std::string mHoloneonMfaSecret;
+    std::string mHoloneonMfaAttempt;
     LLSD mResponseData;
     bool mAttemptComplete;
     bool mSaveMFA;

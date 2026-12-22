@@ -132,6 +132,10 @@ public:
         return mUseRetryAfter;
     }
 
+    // Sensitive requests must not be exposed by libcurl trace logging.
+    void setSensitive(bool sensitive) { mSensitive = sensitive; }
+    bool getSensitive() const { return mSensitive; }
+
     /// Instructs the LLCore::HTTPRequest to follow redirects
     /// Default: false
     void                setFollowRedirects(bool follow_redirect);
@@ -201,6 +205,7 @@ protected:
     HttpTime            mMaxRetryBackoff;
     bool                mUseRetryAfter;
     bool                mFollowRedirects;
+    bool                mSensitive = false;
     bool                mVerifyPeer;
     bool                mVerifyHost;
     int                 mDNSCacheTimeout;
