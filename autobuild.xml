@@ -530,11 +530,11 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>6a1725b1bc13634eb4dd872a4f83c3f16497475f</string>
+              <string>951948c6ed2b4360d391b779e593c217c65935ec39ebdc852599be14a6cf8989</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-colladadom/releases/download/v2.3-r11/colladadom-2.3.0-r11-linux64-20980076767.tar.zst</string>
+              <string>https://github.com/holoneon/3p-colladadom/releases/download/v2.3.0-rc1/colladadom-linux64-2.3.0-rc1.tar.bz2</string>
             </map>
             <key>name</key>
             <string>linux64</string>
@@ -544,11 +544,11 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>ba9eeb62ae3046d91f9e061db823c1863623b017</string>
+              <string>f9c2074c499cfcba1bbb92ce858f5891993d13bfa087e8f284d212dcfc6fe620</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-colladadom/releases/download/v2.3-r11/colladadom-2.3.0-r11-windows64-20980076767.tar.zst</string>
+              <string>https://github.com/holoneon/3p-colladadom/releases/download/v2.3.0-rc1/colladadom-windows64-2.3.0-rc1.tar.bz2</string>
             </map>
             <key>name</key>
             <string>windows64</string>
@@ -561,9 +561,11 @@
         <key>copyright</key>
         <string>Copyright 2006 Sony Computer Entertainment Inc.</string>
         <key>version</key>
-        <string>2.3.0-r11</string>
+        <string>2.3.0-rc1</string>
         <key>name</key>
         <string>colladadom</string>
+        <key>canonical_repo</key>
+        <string>https://github.com/holoneon/3p-colladadom</string>
       </map>
       <key>cubemaptoequirectangular</key>
       <map>
@@ -1492,11 +1494,11 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>7fc2df91648661468a82754b26fd7dedfbef1d39</string>
+              <string>bf3c55bd06a5c7611cad2a4d41e523aeb09195539b748e08937ecb726096a8d1</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-libxml2/releases/download/v2.13.9-d53cd6f/libxml2-2.13.9-d53cd6f-linux64-20936141417.tar.zst</string>
+              <string>https://github.com/holoneon/3p-libxml2/releases/download/v2.13.9-rc1/libxml2-linux64-2.13.9-rc1.tar.bz2</string>
             </map>
             <key>name</key>
             <string>linux64</string>
@@ -1506,11 +1508,11 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>84828c26b67c33f0d3e565718943aa339582b34f</string>
+              <string>bf2d5af315c1034bd59c5d7761af89306674a161bb5ecc88653867a05b33178d</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-libxml2/releases/download/v2.13.9-d53cd6f/libxml2-2.13.9-d53cd6f-windows64-20936141417.tar.zst</string>
+              <string>https://github.com/holoneon/3p-libxml2/releases/download/v2.13.9-rc1/libxml2-windows64-2.13.9-rc1.tar.bz2</string>
             </map>
             <key>name</key>
             <string>windows64</string>
@@ -1523,11 +1525,13 @@
         <key>copyright</key>
         <string>Copyright (C) 1998-2012 Daniel Veillard.  All Rights Reserved.</string>
         <key>version</key>
-        <string>2.13.9-d53cd6f</string>
+        <string>2.13.9-rc1</string>
         <key>name</key>
         <string>libxml2</string>
         <key>description</key>
         <string>Libxml2 is the XML C parser and toolkit developed for the Gnome project.</string>
+        <key>canonical_repo</key>
+        <string>https://github.com/holoneon/3p-libxml2</string>
       </map>
       <key>llca</key>
       <map>
@@ -1837,11 +1841,11 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>ef1524f507f44fed6f1c1f00ae274ddb8a1ac359</string>
+              <string>f714f1a4e5fa459052a478470a3424908c423c9768deb3b05604f2d6921e453c</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-minizip-ng/releases/download/v4.0.7-r4/minizip_ng-4.0.7-r4-linux64-20933148061.tar.zst</string>
+              <string>https://github.com/holoneon/3p-minizip-ng/releases/download/v4.0.7-rc1/minizip_ng-linux64-4.0.7-rc1.tar.bz2</string>
             </map>
             <key>name</key>
             <string>linux64</string>
@@ -1851,11 +1855,11 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>90be39cf789b596377458f1ea78f415a9c281a8c</string>
+              <string>e513f18476340eff00b3cac6a3a50cac5b26c6ac5b60337a30b7bff514eafc92</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-minizip-ng/releases/download/v4.0.7-r4/minizip_ng-4.0.7-r4-windows64-20933148061.tar.zst</string>
+              <string>https://github.com/holoneon/3p-minizip-ng/releases/download/v4.0.7-rc1/minizip_ng-windows64-4.0.7-rc1.tar.bz2</string>
             </map>
             <key>name</key>
             <string>windows64</string>
@@ -1868,11 +1872,11 @@
         <key>copyright</key>
         <string>This project uses the zlib license. Copyright (C) 1995-2013 Jean-loup Gailly and Mark Adler</string>
         <key>version</key>
-        <string>4.0.7-r4</string>
+        <string>4.0.7-rc1</string>
         <key>name</key>
         <string>minizip-ng</string>
         <key>canonical_repo</key>
-        <string>https://bitbucket.org/lindenlab/3p-minizip-ng</string>
+        <string>https://github.com/holoneon/3p-minizip-ng</string>
         <key>description</key>
         <string>minizip-ng is a zip manipulation library. Based on work of Gilles Vollant.</string>
       </map>
