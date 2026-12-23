@@ -2268,14 +2268,14 @@ Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors</string>
           <key>windows64</key>
           <map>
             <key>archive</key>
-            <map>
-              <key>hash</key>
-              <string>eec78c22e2d1eecf375aa0c6eff08fe67d2316f4</string>
-              <key>hash_algorithm</key>
-              <string>sha1</string>
-              <key>url</key>
-              <string>https://github.com/secondlife/3p-openssl/releases/download/v1.1.1w-r4/openssl-1.1.1w-r4-windows64-20981673556.tar.zst</string>
-            </map>
+			<map>
+			    <key>hash</key>
+			    <string>defa11dda320f5a8d59a4055f9375135f28c24a10977dbb67a23aa32e2d7d4bb</string>
+			    <key>hash_algorithm</key>
+			    <string>sha256</string>
+			    <key>url</key>
+			    <string>https://github.com/holoneon/3p-openssl/releases/download/v3.5.10-rc2/openssl-windows64-3.5.10-dev0.g1c57b86.d20261222.tar.bz2</string>
+			</map>
             <key>name</key>
             <string>windows64</string>
           </map>
