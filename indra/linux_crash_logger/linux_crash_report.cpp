@@ -75,6 +75,26 @@ std::string value(const json::object& object, const char* key, const std::string
     return item && item->is_string() ? std::string(item->as_string()) : fallback;
 }
 
+std::string microcodeVersion(const fs::path& context_path)
+{
+    try
+    {
+        const auto context = read(context_path);
+        const auto* system = context.if_contains("system");
+        if (system && system->is_object())
+        {
+            auto version = value(system->as_object(), "CPU_MICROCODE");
+            if (version.size() >= 3 && version.size() <= 10 && version.starts_with("0x") &&
+                version[2] != '0' && version.find_first_not_of("0123456789abcdef", 2) == std::string::npos)
+            {
+                return version;
+            }
+        }
+    }
+    catch (const std::exception&) { /* Context parsing is optional for upload. */ }
+    return {};
+}
+
 bool flag(const json::object& object, const char* key)
 {
     const auto* item = object.if_contains(key);
@@ -292,6 +312,7 @@ bool upload(Report& report, std::string& error, const std::string& test_url)
     field("comments", report.description);
     field("list_annotations", report.description);
     bool hasDump = false;
+    std::string microcode;
     for (const auto& attachment : report.attachments)
     {
         if (!attachment.included && !attachment.required) continue;
@@ -304,8 +325,16 @@ bool upload(Report& report, std::string& error, const std::string& test_url)
             curl_mime_name(part, name.c_str()) != CURLE_OK ||
             curl_mime_filedata(part, path.c_str()) != CURLE_OK)
             throw std::runtime_error("Cannot prepare crash report attachment");
+        if (attachment.file == "CrashContext.json")
+            microcode = microcodeVersion(path);
     }
     if (!hasDump) throw std::runtime_error("Crash report is missing its minidump");
+    if (!microcode.empty())
+    {
+        // <FS:Beq/> Send the saved CPU microcode revision to BugSplat.
+        curl_formadd(&form, &tail, CURLFORM_COPYNAME, "FS-CPU_Microcode",
+                     CURLFORM_COPYCONTENTS, microcode.c_str(), CURLFORM_END);
+    }
     save(report);
     log(report, "Submitting report to BugSplat database " + report.database + ".");
     char detail[CURL_ERROR_SIZE] = {};
