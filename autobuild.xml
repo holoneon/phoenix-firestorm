@@ -1,4 +1,4 @@
-<?xml version="1.0" ?>
+<?xml version='1.0' encoding='utf-8'?>
 <llsd>
 <map>
     <key>version</key>
@@ -646,11 +646,11 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>3465bbe70cfba2814b1fd52094c62804f4067490</string>
+              <string>51da29936ac8a80e6635fc8279457d2874797db51ad0d5280dd2d02a9a8d1a17</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-curl/releases/download/v7.54.1-r4/curl-7.54.1-20982000504-linux64-20982000504.tar.zst</string>
+              <string>https://github.com/holoneon/3p-curl/releases/download/v8.24.0-rc2/curl-8.24.0-DEV-263570707-linux64-263570707.tar.bz2</string>
             </map>
             <key>name</key>
             <string>linux64</string>
@@ -660,11 +660,11 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>0e64e20945eeb19259abf8e78400eb492e31eda7</string>
+              <string>33f09be78ecbba9432ef55eada80431414864a90f7901cc093928d10490c7270</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-curl/releases/download/v7.54.1-r4/curl-7.54.1-20982000504-windows64-20982000504.tar.zst</string>
+              <string>https://github.com/holoneon/3p-curl/releases/download/v8.24.0-rc2/curl-8.24.0-DEV-263571004-windows64-263571004.tar.bz2</string>
             </map>
             <key>name</key>
             <string>windows64</string>
@@ -675,13 +675,15 @@
         <key>license_file</key>
         <string>LICENSES/curl.txt</string>
         <key>copyright</key>
-        <string>Copyright (c) 1996 - 2014, Daniel Stenberg, (daniel@haxx.se).</string>
+        <string>Copyright (c) 1996-2026 Daniel Stenberg and contributors.</string>
         <key>version</key>
-        <string>7.54.1-20982000504</string>
+        <string>8.24.0-DEV</string>
         <key>name</key>
         <string>curl</string>
         <key>description</key>
         <string>Library for transferring data specified with URL syntax</string>
+        <key>canonical_repo</key>
+        <string>https://github.com/holoneon/3p-curl</string>
       </map>
       <key>dictionaries</key>
       <map>
@@ -1534,27 +1536,29 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>6d6771706a5b70caa24893ff62afc925f8d035f6</string>
+              <string>bf0360454b233fadacb271ed8d07407d48e9a4a428b6659b2cea7cd90f728449</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/llca/releases/download/v202407221723.0-a0fd5b9/llca-202407221423.0-common-10042698865.tar.zst</string>
+              <string>https://github.com/holoneon/llca/releases/download/v202612030412.0/llca-202612030412.0-common-263571026.tar.bz2</string>
             </map>
             <key>name</key>
             <string>common</string>
           </map>
         </map>
         <key>license</key>
-        <string>mit</string>
+        <string>MPL-2.0</string>
         <key>license_file</key>
         <string>LICENSES/ca-license.txt</string>
         <key>copyright</key>
         <string>Copyright (c) 2016, Linden Research, Inc.; data provided by the Mozilla NSS Project.
       </string>
         <key>version</key>
-        <string>202407221423.0</string>
+        <string>202612030412.0</string>
         <key>name</key>
         <string>llca</string>
+        <key>canonical_repo</key>
+        <string>https://github.com/holoneon/llca</string>
       </map>
       <key>llphysicsextensions_source</key>
       <map>
@@ -1949,11 +1953,11 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>c6e450fa41f24f1b4103d2006d706595f2a36c59</string>
+              <string>e932b2e8d53d7d03fdcb92dd3346307190197eddd2a9037398187c1734872ec0</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-nghttp2/releases/download/v1.64.0-r2/nghttp2-1.64.0-r1-linux64-13184359419.tar.zst</string>
+              <string>https://github.com/holoneon/3p-nghttp2/releases/download/v1.72.0-rc1/nghttp2-linux64-1.72.0-rc1.tar.bz2</string>
             </map>
             <key>name</key>
             <string>linux64</string>
@@ -1963,11 +1967,11 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>3bd92f892e155104740570fe244ea4dbb0b57d4b</string>
+              <string>57b5c0938217e27b6a983f310dea80fb3fe6fe58e1faee6ed615444481f7d8d6</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-nghttp2/releases/download/v1.64.0-r2/nghttp2-1.64.0-r1-windows64-13184359419.tar.zst</string>
+              <string>https://github.com/holoneon/3p-nghttp2/releases/download/v1.72.0-rc1/nghttp2-1.72.0-rc1-windows64-263502015.tar.bz2</string>
             </map>
             <key>name</key>
             <string>windows64</string>
@@ -1981,13 +1985,15 @@
         <string>Copyright (c) 2012, 2014, 2015, 2016 Tatsuhiro Tsujikawa
 Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors</string>
         <key>version</key>
-        <string>1.64.0-r1</string>
+        <string>1.72.0-rc1</string>
         <key>name</key>
         <string>nghttp2</string>
         <key>description</key>
         <string>Library providing HTTP 2 support for libcurl</string>
         <key>source_type</key>
-        <string>hg</string>
+        <string>git</string>
+        <key>canonical_repo</key>
+        <string>https://github.com/holoneon/3p-nghttp2</string>
       </map>
       <key>nvapi</key>
       <map>
@@ -2256,11 +2262,11 @@ Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors</string>
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>d83a1e910762b792c90550ce2b8f51f9aaec7570</string>
+              <string>5286d8e592fb5655e8d13a734d17d313c1c532f6c37da71e63428ebbc13a16b6</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-openssl/releases/download/v1.1.1w-r4/openssl-1.1.1w-r4-linux64-20981673556.tar.zst</string>
+              <string>https://github.com/holoneon/3p-openssl/releases/download/v3.5.10-rc4/openssl-linux64-3.5.10-dev0.g3e21763.d20261222.tar.bz2</string>
             </map>
             <key>name</key>
             <string>linux64</string>
@@ -2268,30 +2274,32 @@ Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors</string>
           <key>windows64</key>
           <map>
             <key>archive</key>
-			<map>
-			    <key>hash</key>
-			    <string>defa11dda320f5a8d59a4055f9375135f28c24a10977dbb67a23aa32e2d7d4bb</string>
-			    <key>hash_algorithm</key>
-			    <string>sha256</string>
-			    <key>url</key>
-			    <string>https://github.com/holoneon/3p-openssl/releases/download/v3.5.10-rc2/openssl-windows64-3.5.10-dev0.g1c57b86.d20261222.tar.bz2</string>
-			</map>
+            <map>
+              <key>hash</key>
+              <string>26d97103143f29036bc3f742cf8f27e1a707ff612cee08f4a249d75d1401bfb4</string>
+              <key>hash_algorithm</key>
+              <string>sha256</string>
+              <key>url</key>
+              <string>https://github.com/holoneon/3p-openssl/releases/download/v3.5.10-rc4/openssl-windows64-3.5.10-rc4.tar.bz2</string>
+            </map>
             <key>name</key>
             <string>windows64</string>
           </map>
         </map>
         <key>license</key>
-        <string>openssl</string>
+        <string>Apache-2.0</string>
         <key>license_file</key>
         <string>LICENSES/openssl.txt</string>
         <key>copyright</key>
-        <string>Copyright (c) 1998-2011 The OpenSSL Project.  All rights reserved; Copyright (C) 1995-1998 Eric Young (eay@cryptsoft.com)</string>
+        <string>Copyright (c) 1998-2026 The OpenSSL Project Authors; Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson</string>
         <key>version</key>
-        <string>1.1.1w-r4</string>
+        <string>3.5.10-rc4</string>
         <key>name</key>
         <string>openssl</string>
         <key>description</key>
-        <string>Secure Sockets Layer (SSL v2/v3) and Transport Layer Security (TLS v1) Library</string>
+        <string>Cryptography, TLS and DTLS library</string>
+        <key>canonical_repo</key>
+        <string>https://github.com/holoneon/3p-openssl</string>
       </map>
       <key>openxr</key>
       <map>
@@ -2972,11 +2980,11 @@ Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors</string>
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>2b81a6a4ebd9ae5555d48b52eea7c2d875d68f60</string>
+              <string>ba2da5d32a214f2751cd0b099df4a52bf6fb0b61abba40bc739e88dfc1bf1967</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-zlib-ng/releases/download/v2.2.5-0d88d03/zlib_ng-2.2.5-dev0.g0d88d03.d20260112-linux64-20930307098.tar.zst</string>
+              <string>https://github.com/holoneon/3p-zlib-ng/releases/download/v2.3.3-rc1/zlib_ng-2.3.3-dev0.gb829532.d20261222-linux64-2.3.3-rc1.tar.bz2</string>
             </map>
             <key>name</key>
             <string>linux64</string>
@@ -2986,11 +2994,11 @@ Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors</string>
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>e2e0f964ba44fe2e6428e1e7ca262a3f80d92e65</string>
+              <string>25083a71ecf5341eccb4e1e128e5cfa48e95f02c8cfc61f10472dbdfb378ce74</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-zlib-ng/releases/download/v2.2.5-0d88d03/zlib_ng-2.2.5-dev0.g0d88d03.d20260112-windows64-20930307098.tar.zst</string>
+              <string>https://github.com/holoneon/3p-zlib-ng/releases/download/v2.3.3-rc1/zlib_ng-2.3.3-dev0.gb829532.d20261222-windows64-2.3.3-rc1.tar.bz2</string>
             </map>
             <key>name</key>
             <string>windows64</string>
@@ -3003,11 +3011,11 @@ Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors</string>
         <key>copyright</key>
         <string>Copyright (C) 1995-2013 Jean-loup Gailly and Mark Adler</string>
         <key>version</key>
-        <string>2.2.5-0d88d03</string>
+        <string>2.3.3-dev0.gb829532.d20261222</string>
         <key>name</key>
         <string>zlib-ng</string>
         <key>canonical_repo</key>
-        <string>https://bitbucket.org/lindenlab/3p-zlib-ng</string>
+        <string>https://github.com/holoneon/3p-zlib-ng</string>
         <key>description</key>
         <string>zlib data compression library for the next generation systems</string>
       </map>
