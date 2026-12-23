@@ -259,17 +259,29 @@ bool upload(Report& report, std::string& error, const std::string& test_url)
         ? "https://" + report.database + ".bugsplat.com/post/bp/crash/crashpad.php" : test_url;
     auto* curl = curl_easy_init();
     if (!curl) { error = "Could not initialize the uploader."; return false; }
-    struct curl_httppost* form = nullptr;
-    struct curl_httppost* tail = nullptr;
+    curl_mime* form = curl_mime_init(curl);
     struct Cleanup
     {
-        CURL* curl; curl_httppost*& form;
-        ~Cleanup() { curl_formfree(form); curl_easy_cleanup(curl); }
+        CURL* curl;
+        curl_mime* form;
+        ~Cleanup()
+        {
+            curl_mime_free(form);
+            curl_easy_cleanup(curl);
+        }
     } cleanup{curl, form};
+
+    if (!form)
+    {
+        error = "Could not initialize the multipart uploader.";
+        return false;
+    }
     auto field = [&](const char* name, const std::string& value)
     {
-        if (curl_formadd(&form, &tail, CURLFORM_COPYNAME, name,
-                         CURLFORM_COPYCONTENTS, value.c_str(), CURLFORM_END) != CURL_FORMADD_OK)
+        curl_mimepart* part = curl_mime_addpart(form);
+        if (!part ||
+            curl_mime_name(part, name) != CURLE_OK ||
+            curl_mime_data(part, value.c_str(), CURL_ZERO_TERMINATED) != CURLE_OK)
             throw std::runtime_error("Cannot prepare crash report field");
     };
     field("format", "minidump");
@@ -287,8 +299,10 @@ bool upload(Report& report, std::string& error, const std::string& test_url)
         const bool dump = attachment.file == "minidump.dmp";
         const std::string name = dump ? "upload_file_minidump" : attachment.file;
         hasDump |= dump;
-        if (curl_formadd(&form, &tail, CURLFORM_COPYNAME, name.c_str(),
-                         CURLFORM_FILE, path.c_str(), CURLFORM_END) != CURL_FORMADD_OK)
+        curl_mimepart* part = curl_mime_addpart(form);
+        if (!part ||
+            curl_mime_name(part, name.c_str()) != CURLE_OK ||
+            curl_mime_filedata(part, path.c_str()) != CURLE_OK)
             throw std::runtime_error("Cannot prepare crash report attachment");
     }
     if (!hasDump) throw std::runtime_error("Crash report is missing its minidump");
@@ -296,7 +310,8 @@ bool upload(Report& report, std::string& error, const std::string& test_url)
     log(report, "Submitting report to BugSplat database " + report.database + ".");
     char detail[CURL_ERROR_SIZE] = {};
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(curl, CURLOPT_HTTPPOST, form);
+    if (curl_easy_setopt(curl, CURLOPT_MIMEPOST, form) != CURLE_OK)
+        throw std::runtime_error("Cannot configure multipart crash report upload");
     curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, detail);
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 15L);

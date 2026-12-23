@@ -276,9 +276,20 @@ void HttpOpRequest::visitNotifier(HttpRequest * request)
 
         HttpResponse::TransferStats::ptr_t stats = std::make_shared<HttpResponse::TransferStats>();
 
-        curl_easy_getinfo(mCurlHandle, CURLINFO_SIZE_DOWNLOAD, &stats->mSizeDownload);
+        curl_off_t size_download = 0;
+        curl_off_t speed_download = 0;
+
+        if (curl_easy_getinfo(mCurlHandle, CURLINFO_SIZE_DOWNLOAD_T, &size_download) == CURLE_OK)
+        {
+            stats->mSizeDownload = static_cast<F64>(size_download);
+        }
+
         curl_easy_getinfo(mCurlHandle, CURLINFO_TOTAL_TIME, &stats->mTotalTime);
-        curl_easy_getinfo(mCurlHandle, CURLINFO_SPEED_DOWNLOAD, &stats->mSpeedDownload);
+
+        if (curl_easy_getinfo(mCurlHandle, CURLINFO_SPEED_DOWNLOAD_T, &speed_download) == CURLE_OK)
+        {
+            stats->mSpeedDownload = static_cast<F64>(speed_download);
+        }
 
         response->setTransferStats(stats);
 
