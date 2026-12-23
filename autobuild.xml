@@ -1430,11 +1430,11 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>112b7f46f5923e6418dfa4bc13ebe2db6911c9b9</string>
+              <string>95e3d8495af3242a7110d9347133bc06a726d4d8cc41f666f98e274d08f9302f</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-libpng/releases/download/v1.6.53-eea12b7/libpng-1.6.44-dev1.geea12b7-linux64-20934739343.tar.zst</string>
+              <string>https://github.com/holoneon/3p-libpng/releases/download/v1.6.59-rc2/libpng-linux64-1.6.59-dev1.g1b9109a.tar.bz2</string>
             </map>
             <key>name</key>
             <string>linux64</string>
@@ -1444,11 +1444,11 @@
             <key>archive</key>
             <map>
               <key>hash</key>
-              <string>2731c45f1e62e33b8612b3ee2b9c4cb39dafbfe2</string>
+              <string>8b99c0bfd5a94018cb5b6eb7ce97ce75565d6cac26e3dac06a91aec9f28e452f</string>
               <key>hash_algorithm</key>
-              <string>sha1</string>
+              <string>sha256</string>
               <key>url</key>
-              <string>https://github.com/secondlife/3p-libpng/releases/download/v1.6.53-eea12b7/libpng-1.6.44-dev1.geea12b7-windows64-20934739343.tar.zst</string>
+              <string>https://github.com/holoneon/3p-libpng/releases/download/v1.6.59-rc2/libpng-windows64-1.6.59-dev1.g1b9109a.tar.bz2</string>
             </map>
             <key>name</key>
             <string>windows64</string>
@@ -1461,11 +1461,13 @@
         <key>copyright</key>
         <string>Copyright (c) 2004, 2006-2013 Glenn Randers-Pehrson</string>
         <key>version</key>
-        <string>1.6.53-eea12b7</string>
+        <string>1.6.59-dev1.g1b9109a</string>
         <key>name</key>
         <string>libpng</string>
         <key>description</key>
         <string>PNG Reference library</string>
+        <key>canonical_repo</key>
+        <string>https://github.com/holoneon/3p-libpng</string>
       </map>
       <key>libxml2</key>
       <map>
