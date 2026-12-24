@@ -16,4 +16,8 @@ find_library(CURL_LIBRARY
 
 target_link_libraries(ll::libcurl INTERFACE ${CURL_LIBRARY} ll::openssl ll::nghttp2 ll::zlib-ng)
 
+if (WINDOWS)
+    target_link_libraries(ll::libcurl INTERFACE iphlpapi)
+endif()
+
 target_include_directories( ll::libcurl SYSTEM INTERFACE ${LIBS_PREBUILT_DIR}/include)
