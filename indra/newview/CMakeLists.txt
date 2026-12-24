@@ -17,6 +17,16 @@ include(BuildVersion)
 include(CMakeCopyIfDifferent)
 include(CubemapToEquirectangularJS)
 include(GLIB)
+
+# libsecret headers are a build dependency on Linux. The shared library is
+# opened at runtime so absent desktop keyrings do not prevent viewer startup.
+if (LINUX)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(HOLONEON_LIBSECRET REQUIRED libsecret-1)
+    set_source_files_properties(holoneonvault.cpp PROPERTIES
+        COMPILE_DEFINITIONS HOLONEON_HAVE_LIBSECRET_HEADERS
+        INCLUDE_DIRECTORIES "${HOLONEON_LIBSECRET_INCLUDE_DIRS}")
+endif()
 include(DragDrop)
 if (USE_DISCORD)
   include(Discord)
@@ -725,6 +735,7 @@ set(viewer_SOURCE_FILES
     llsearchhistory.cpp
     llsecapi.cpp
     llsechandler_basic.cpp
+    holoneonvault.cpp
     llselectmgr.cpp
     llsetkeybinddialog.cpp
     llsettingspicker.cpp
@@ -1601,6 +1612,7 @@ set(viewer_HEADER_FILES
     llsearchhistory.h
     llsecapi.h
     llsechandler_basic.h
+    holoneonvault.h
     llselectmgr.h
     llsetkeybinddialog.h
     llsettingspicker.h
@@ -2723,6 +2735,7 @@ target_link_libraries(${VIEWER_BINARY_NAME}
         ll::openxr
         fs::glod # <FS:Beq/> restore GLOD dependencies
         fs::discord # <FS:Ansariel> Discord  support
+        ${CMAKE_DL_LIBS}
         )
 
 if (NOT DISABLE_WEBRTC)
@@ -3225,8 +3238,8 @@ if (LL_TESTS)
   # </FS:Beq>
 
   LL_ADD_INTEGRATION_TEST(llsechandler_basic
-    llsechandler_basic.cpp
-    "llfilesystem;llxml;llmessage;ll::openssl" # <FS:Beq/> Use the real XOR cipher; settings/credentials are mocked. Do not link llui.
+    "llsechandler_basic.cpp;holoneonvault.cpp"
+    "llfilesystem;llxml;llmessage;ll::openssl;${CMAKE_DL_LIBS}" # No dependency on the desktop keyring in tests.
   )
 
   LL_ADD_INTEGRATION_TEST(llsecapi

@@ -28,6 +28,8 @@
 #ifndef LLSECAPI_H
 #define LLSECAPI_H
 #include <vector>
+#include <functional>
+#include <utility>
 #include "llwin32headers.h"
 #include <openssl/x509.h>
 #include <ostream>
@@ -537,6 +539,19 @@ public:
 
     virtual void removeCredentialMap(const std::string& storage,
                                      const std::string& grid)=0;
+
+    // Notify the UI when persistent storage fails; session login still works.
+    void setCredentialPersistenceFailureCallback(std::function<void()> cb)
+    {
+        mCredentialPersistenceFailure = std::move(cb);
+    }
+protected:
+    void notifyCredentialPersistenceFailure()
+    {
+        if (mCredentialPersistenceFailure) mCredentialPersistenceFailure();
+    }
+private:
+    std::function<void()> mCredentialPersistenceFailure;
 
 };
 

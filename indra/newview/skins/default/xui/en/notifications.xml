@@ -2552,6 +2552,15 @@ Unable to encode file: [FILE]
 
   <notification
    icon="alertmodal.tga"
+   name="HoloneonCredentialStoreUnavailable"
+   type="alertmodal">
+   Holoneon could not read or safely save your protected credentials. You can still log in, but changes to remembered passwords will not be saved during this session. Existing credential files have not been overwritten. Check that your operating system keyring is available and unlocked, and close any other Holoneon viewer instances before restarting.
+   <tag>fail</tag>
+   <usetemplate name="okbutton" yestext="OK"/>
+  </notification>
+
+  <notification
+   icon="alertmodal.tga"
    name="CorruptedProtectedDataStore"
    type="alertmodal">
    We were unable to decode the file storing your saved login credentials. At this point saving or deleting credentials will erase all those that were previously stored.

@@ -35,6 +35,9 @@
 
 #include "llsecapi.h"
 #include <vector>
+#include <memory>
+
+namespace HoloneonVault { class Vault; class KeyStore; }
 #include <openssl/x509.h>
 
 // helpers
@@ -234,7 +237,8 @@ class LLSecAPIBasicHandler : public LLSecAPIHandler
 public:
 
     LLSecAPIBasicHandler(const std::string& protected_data_filename,
-                         const std::string& legacy_password_path);
+                         const std::string& legacy_password_path,
+                         std::shared_ptr<HoloneonVault::KeyStore> backend = {});
     LLSecAPIBasicHandler();
 
     void init();
@@ -339,16 +343,15 @@ public:
 
 
 protected:
-    void _readProtectedData(unsigned char *unique_id, U32 id_len);
     void _readProtectedData();
     void _writeProtectedData();
-    std::string _legacyLoadPassword();
 
     std::string mProtectedDataFilename;
     LLSD mProtectedDataMap;
     LLPointer<LLBasicCertificateStore> mStore;
 
-    std::string mLegacyPasswordPath;
+    std::shared_ptr<HoloneonVault::KeyStore> mVaultBackend;
+    std::shared_ptr<HoloneonVault::Vault> mVault;
 };
 
 bool valueCompareLLSD(const LLSD& lhs, const LLSD& rhs);

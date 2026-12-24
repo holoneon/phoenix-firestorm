@@ -29,6 +29,8 @@
 #include "../test/lltut.h"
 #include "../llsecapi.h"
 #include "../llsechandler_basic.h"
+#include "../holoneonvault.h"
+#include <algorithm>
 #include "../../llxml/llcontrol.h"
 #include "../llviewernetwork.h"
 #include "lluuid.h"
@@ -629,11 +631,32 @@ namespace tut
     );
 
 
+    // Test-only in-memory key store; never linked into the viewer.
+    class TestVaultKeyStore final : public HoloneonVault::KeyStore
+    {
+    public:
+        bool protect(const HoloneonVault::Key& value, HoloneonVault::Bytes& descriptor) override
+        {
+            key = value;
+            descriptor = {1};
+            return true;
+        }
+        bool unprotect(const HoloneonVault::Bytes& descriptor, HoloneonVault::Key& value) override
+        {
+            if (descriptor != HoloneonVault::Bytes{1}) return false;
+            value = key;
+            return true;
+        }
+    private:
+        HoloneonVault::Key key{};
+    };
+
     // Test wrapper declaration : wrapping nothing for the moment
     struct sechandler_basic_test
     {
         X509 *mX509TestCert, *mX509RootCert, *mX509IntermediateCert, *mX509ChildCert;
         LLSD mValidationDate;
+        std::shared_ptr<TestVaultKeyStore> mVaultKeys = std::make_shared<TestVaultKeyStore>();
 
         sechandler_basic_test()
         {
@@ -647,6 +670,7 @@ namespace tut
             mValidationDate[CERT_VALIDATION_DATE] = LLDate("2017-04-11T00:00:00.00Z");
             LLFile::remove("test_password.dat");
             LLFile::remove("sechandler_settings.tmp");
+            LLFile::remove("sechandler_settings.tmp.lock");
 
             mX509TestCert = NULL;
             mX509RootCert = NULL;
@@ -675,6 +699,7 @@ namespace tut
         {
             LLFile::remove("test_password.dat");
             LLFile::remove("sechandler_settings.tmp");
+            LLFile::remove("sechandler_settings.tmp.lock");
             LLFile::remove("mycertstore.pem");
             X509_free(mX509TestCert);
             X509_free(mX509RootCert);
@@ -758,27 +783,17 @@ namespace tut
     template<> template<>
     void sechandler_basic_test_object::test<3>()
     {
-        std::string protected_data = "sUSh3wj77NG9oAMyt3XIhaej3KLZhLZWFZvI6rIGmwUUOmmelrRg0NI9rkOj8ZDpTPxpwToaBT5u"
-        "GQhakdaGLJznr9bHr4/6HIC1bouKj4n2rs4TL6j2WSjto114QdlNfLsE8cbbE+ghww58g8SeyLQO"
-        "nyzXoz+/PBz0HD5SMFDuObccoPW24gmqYySz8YoEWhSwO0pUtEEqOjVRsAJgF5wLAtJZDeuilGsq"
-        "4ZT9Y4wZ9Rh8nnF3fDUL6IGamHe1ClXM1jgBu10F6UMhZbnH4C3aJ2E9+LiOntU+l3iCb2MpkEpr"
-        "82r2ZAMwIrpnirL/xoYoyz7MJQYwUuMvBPToZJrxNSsjI+S2Z+I3iEJAELMAAA==";
-
-        std::vector<U8> binary_data(apr_base64_decode_len(protected_data.c_str()));
-        apr_base64_decode_binary(&binary_data[0], protected_data.c_str());
-
-        LLXORCipher cipher(gMACAddress, MAC_ADDRESS_BYTES);
-        cipher.decrypt(&binary_data[0], 16);
-        unsigned char unique_id[MAC_ADDRESS_BYTES];
-        LLMachineID::getUniqueID(unique_id, sizeof(unique_id));
-        LLXORCipher cipher2(unique_id, sizeof(unique_id));
-        cipher2.encrypt(&binary_data[0], 16);
-        llofstream temp_file("sechandler_settings.tmp", std::ofstream::binary);
-        temp_file.write((const char *)&binary_data[0], binary_data.size());
-        temp_file.close();
-
-        LLPointer<LLSecAPIBasicHandler> handler = new LLSecAPIBasicHandler("sechandler_settings.tmp",
-                                                                           "test_password.dat");
+        LLPointer<LLSecAPIBasicHandler> handler =
+            new LLSecAPIBasicHandler("sechandler_settings.tmp", "test_password.dat", mVaultKeys);
+        handler->init();
+        LLSD initial = LLSD::emptyMap();
+        initial["data1"] = "test_data_1";
+        initial["data2"] = "test_data_2";
+        initial["data3"]["elem1"] = "test element1";
+        handler->setProtectedData("test_data_type", "test_data_id", initial);
+        handler->syncProtectedMap();
+        handler = NULL;
+        handler = new LLSecAPIBasicHandler("sechandler_settings.tmp", "test_password.dat", mVaultKeys);
         handler->init();
         // data retrieval for existing data
         LLSD data = handler->getProtectedData("test_data_type", "test_data_id");
@@ -841,7 +856,7 @@ namespace tut
         handler->syncProtectedMap();
         // </FS:Beq>
         handler = NULL;
-        handler = new LLSecAPIBasicHandler("sechandler_settings.tmp", "test_password.dat");
+        handler = new LLSecAPIBasicHandler("sechandler_settings.tmp", "test_password.dat", mVaultKeys);
         handler->init();
 
         data = handler->getProtectedData("test_data_type1", "test_data_id");
@@ -849,26 +864,21 @@ namespace tut
         ensure_equals("verify datatype stored data4a", (int)data["store_data4"], 28);
         ensure_equals("verify datatype stored data5a", (std::string)data["store_data5"]["subelem2"], "test_subelem2");
 
-        // rewrite the initial file to verify reloads
+        // Reset and repopulate without reading a legacy credential file.
         handler = NULL;
-        llofstream temp_file2("sechandler_settings.tmp", std::ofstream::binary);
-        temp_file2.write((const char *)&binary_data[0], binary_data.size());
-        temp_file2.close();
-
-        // <FS:Beq> Test explicit credential persistence and current credential interfaces.
-        // // cause a 'write'
-        // Reload the original fixture.
-        // </FS:Beq>
-        handler = new LLSecAPIBasicHandler("sechandler_settings.tmp", "test_password.dat");
+        LLFile::remove("sechandler_settings.tmp");
+        handler = new LLSecAPIBasicHandler("sechandler_settings.tmp", "test_password.dat", mVaultKeys);
         handler->init();
+        handler->setProtectedData("test_data_type", "test_data_id", initial);
         data = handler->getProtectedData("test_data_type1", "test_data_id");
         ensure("not found", data.isUndefined());
 
         handler->deleteProtectedData("test_data_type", "test_data_id");
         ensure("Deleted data not found", handler->getProtectedData("test_data_type", "test_data_id").isUndefined());
 
+        handler = NULL;
         LLFile::remove("sechandler_settings.tmp");
-        handler = new LLSecAPIBasicHandler("sechandler_settings.tmp", "test_password.dat");
+        handler = new LLSecAPIBasicHandler("sechandler_settings.tmp", "test_password.dat", mVaultKeys);
         handler->init();
         data = handler->getProtectedData("test_data_type1", "test_data_id");
         ensure("not found", data.isUndefined());
@@ -884,7 +894,7 @@ namespace tut
     template<> template<>
     void sechandler_basic_test_object::test<4>()
     {
-        LLPointer<LLSecAPIBasicHandler> handler = new LLSecAPIBasicHandler("sechandler_settings.tmp", "test_password.dat");
+        LLPointer<LLSecAPIBasicHandler> handler = new LLSecAPIBasicHandler("sechandler_settings.tmp", "test_password.dat", mVaultKeys);
         handler->init();
 
         LLSD my_id = LLSD::emptyMap();
@@ -956,54 +966,14 @@ namespace tut
         ensure("deleted credential load test", my_new_cred->getAuthenticator().isMap());
         ensure("deleted credential load test", !my_new_cred->getAuthenticator().has("type"));
 
-        // test loading of an unknown credential with legacy saved username, but without
-        // saved password
+        // Legacy username and password files are intentionally ignored.
         gFirstName = "myfirstname";
         gLastName = "mylastname";
-        my_new_cred = handler->loadCredential("my_legacy_grid");
-        ensure_equals("legacy credential with no password: type",
-                      (const std::string)my_new_cred->getIdentifier()["type"], "agent");
-        ensure_equals("legacy credential with no password: first_name",
-                      (const std::string)my_new_cred->getIdentifier()["first_name"], "myfirstname");
-        ensure_equals("legacy credential with no password: last_name",
-                      (const std::string)my_new_cred->getIdentifier()["last_name"], "mylastname");
-
-        ensure("legacy credential with no password: no authenticator", my_new_cred->getAuthenticator().isUndefined());
-
-        // test loading of an unknown credential with legacy saved password and username
-
-        std::string hashed_password = "fSQcLG03eyIWJmkzfyYaKm81dSweLmsxeSAYKGE7fSQ=";
-        int length = apr_base64_decode_len(hashed_password.c_str());
-        std::vector<char> decoded_password(length);
-        apr_base64_decode(&decoded_password[0], hashed_password.c_str());
-        LLXORCipher cipher(gMACAddress, MAC_ADDRESS_BYTES);
-        cipher.decrypt((U8*)&decoded_password[0], length);
-        unsigned char unique_id[MAC_ADDRESS_BYTES];
-        LLMachineID::getUniqueID(unique_id, sizeof(unique_id));
-        LLXORCipher cipher2(unique_id, sizeof(unique_id));
-        cipher2.encrypt((U8*)&decoded_password[0], length);
         llofstream password_file("test_password.dat", std::ofstream::binary);
-        password_file.write(&decoded_password[0], length);
+        password_file << "legacy password fixture";
         password_file.close();
-
-        my_new_cred = handler->loadCredential("my_legacy_grid2");
-        ensure_equals("legacy credential with password: type",
-                      (const std::string)my_new_cred->getIdentifier()["type"], "agent");
-        ensure_equals("legacy credential with password: first_name",
-                      (const std::string)my_new_cred->getIdentifier()["first_name"], "myfirstname");
-        ensure_equals("legacy credential with password: last_name",
-                      (const std::string)my_new_cred->getIdentifier()["last_name"], "mylastname");
-
-        LLSD legacy_authenticator = my_new_cred->getAuthenticator();
-        ensure_equals("legacy credential with password: type",
-                      (std::string)legacy_authenticator["type"],
-                      "hash");
-        ensure_equals("legacy credential with password: algorithm",
-                      (std::string)legacy_authenticator["algorithm"],
-                      "md5");
-        ensure_equals("legacy credential with password: algorithm",
-                      (std::string)legacy_authenticator["secret"],
-                      "01234567890123456789012345678901");
+        my_new_cred = handler->loadCredential("my_legacy_grid");
+        ensure("legacy credentials not imported", !my_new_cred->getAuthenticator().has("secret"));
 
         // test creation of credentials
         my_cred = handler->createCredential("mysavedgrid", my_id, my_authenticator);

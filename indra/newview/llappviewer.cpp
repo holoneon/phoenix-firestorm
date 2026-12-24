@@ -280,6 +280,7 @@ using namespace LL;
 
 // Include for security api initialization
 #include "llsecapi.h"
+#include "holoneonvault.h"
 #include "llmachineid.h"
 #include "llcleanup.h"
 
@@ -939,13 +940,17 @@ bool LLAppViewer::init()
         // Alphabetised
         LLFile::remove(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "account_settings_phoenix.xml"));
         LLFile::remove(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "agents.xml"));
-        LLFile::remove(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "bin_conf.dat"));
+        // Leave legacy Firestorm files untouched; reset only our vault under its lock.
+        if (!HoloneonVault::Vault::reset(HoloneonVault::pathFromUtf8(
+                gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "holoneon_credentials.v1"))))
+        {
+            LL_WARNS() << "Could not reset Holoneon credential vault." << LL_ENDL;
+        }
         LLFile::remove(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "client_list_v2.xml"));
         LLFile::remove(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "colors.xml"));
         LLFile::remove(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "ignorable_dialogs.xml"));
         LLFile::remove(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "grids.remote.xml"));
         LLFile::remove(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "grids.user.xml"));
-        LLFile::remove(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "password.dat"));
         LLFile::remove(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "quick_preferences.xml"));
         LLFile::remove(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "releases.xml"));
         LLFile::remove(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, CRASH_SETTINGS_FILE));
@@ -1403,7 +1408,13 @@ bool LLAppViewer::init()
     {
         // <FS:Ansariel> Write exception message to log
         LL_WARNS() << "Error initializing SecHandlers: " << ex.what() << LL_ENDL;
-        LLNotificationsUtil::add("CorruptedProtectedDataStore");
+        LLNotificationsUtil::add("HoloneonCredentialStoreUnavailable");
+    }
+    if (gSecAPIHandler)
+    {
+        gSecAPIHandler->setCredentialPersistenceFailureCallback([] {
+            LLNotificationsUtil::add("HoloneonCredentialStoreUnavailable");
+        });
     }
 
     gGLActive = false;

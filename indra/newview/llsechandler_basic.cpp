@@ -31,7 +31,6 @@
 #include "llsechandler_basic.h"
 #include "llsdserialize.h"
 #include "llviewernetwork.h"
-#include "llxorcipher.h"
 #include "llfile.h"
 #include "lldir.h"
 #include "llviewercontrol.h"
@@ -49,14 +48,12 @@
 #include <iostream>
 #include <iomanip>
 #include <time.h>
-#include "llmachineid.h"
+#include "holoneonvault.h"
+#include <openssl/crypto.h>
 
 
 static const std::string DEFAULT_CREDENTIAL_STORAGE = "credential";
 
-// 128 bits of salt data...
-#define STORE_SALT_SIZE 16
-#define BUFFER_READ_SIZE 256
 std::string cert_string_from_asn1_string(ASN1_STRING* value);
 std::string cert_string_from_octet_string(ASN1_OCTET_STRING* value);
 
@@ -1264,11 +1261,13 @@ void LLBasicCertificateStore::validate(int validation_policy,
 // We read the file on construction, and write it on destruction.  This
 // means multiple processes cannot modify the datastore.
 LLSecAPIBasicHandler::LLSecAPIBasicHandler(const std::string& protected_data_file,
-                                           const std::string& legacy_password_path)
+                                           const std::string& legacy_password_path,
+                                           std::shared_ptr<HoloneonVault::KeyStore> backend)
+    : mVaultBackend(std::move(backend))
 {
     mProtectedDataFilename = protected_data_file;
     mProtectedDataMap = LLSD::emptyMap();
-    mLegacyPasswordPath = legacy_password_path;
+    (void)legacy_password_path; // Legacy password files are deliberately not read.
 
 }
 
@@ -1283,12 +1282,7 @@ void LLSecAPIBasicHandler::init()
     if (mProtectedDataFilename.length() == 0)
     {
         mProtectedDataFilename = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS,
-                                                            "bin_conf.dat");
-        mLegacyPasswordPath = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "password.dat");
-
-        // <FS:Testy> Duplicate line
-        //mProtectedDataFilename = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS,
-        //                                                  "bin_conf.dat");
+                                                            "holoneon_credentials.v1");
         std::string store_file = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS,
                                                         "CA.pem");
 
@@ -1323,198 +1317,68 @@ LLSecAPIBasicHandler::~LLSecAPIBasicHandler()
     //_writeProtectedData();
 }
 
-void LLSecAPIBasicHandler::_readProtectedData(unsigned char *unique_id, U32 id_len)
-{
-    // attempt to load the file into our map
-    LLPointer<LLSDParser> parser = new LLSDXMLParser();
-    llifstream protected_data_stream(mProtectedDataFilename.c_str(),
-                                    llifstream::binary);
-
-    if (!protected_data_stream.fail()) {
-        U8 salt[STORE_SALT_SIZE];
-        U8 buffer[BUFFER_READ_SIZE];
-        U8 decrypted_buffer[BUFFER_READ_SIZE];
-        int decrypted_length;
-        LLXORCipher cipher(unique_id, id_len);
-
-        // read in the salt and key
-        protected_data_stream.read((char *)salt, STORE_SALT_SIZE);
-        if (protected_data_stream.gcount() < STORE_SALT_SIZE)
-        {
-            LLTHROW(LLProtectedDataException("Config file too short."));
-        }
-
-        cipher.decrypt(salt, STORE_SALT_SIZE);
-
-        // totally lame.  As we're not using the OS level protected data, we need to
-        // at least obfuscate the data.  We do this by using a salt stored at the head of the file
-        // to encrypt the data, therefore obfuscating it from someone using simple existing tools.
-        // We do include the MAC address as part of the obfuscation, which would require an
-        // attacker to get the MAC address as well as the protected store, which improves things
-        // somewhat.  It would be better to use the password, but as this store
-        // will be used to store the SL password when the user decides to have SL remember it,
-        // so we can't use that.  OS-dependent store implementations will use the OS password/storage
-        // mechanisms and are considered to be more secure.
-        // We've a strong intent to move to OS dependent protected data stores.
-
-
-        // read in the rest of the file.
-        EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
-        // todo: ctx error handling
-
-        EVP_DecryptInit(ctx, EVP_rc4(), salt, NULL);
-        // allocate memory:
-        std::string decrypted_data;
-
-        while(protected_data_stream.good()) {
-            // read data as a block:
-            protected_data_stream.read((char *)buffer, BUFFER_READ_SIZE);
-
-            EVP_DecryptUpdate(ctx, decrypted_buffer, &decrypted_length,
-                              buffer, (int)protected_data_stream.gcount());
-            decrypted_data.append((const char *)decrypted_buffer, (int)protected_data_stream.gcount());
-        }
-
-        // RC4 is a stream cipher, so we don't bother to EVP_DecryptFinal, as there is
-        // no block padding.
-        EVP_CIPHER_CTX_free(ctx);
-        std::istringstream parse_stream(decrypted_data);
-        if (parser->parse(parse_stream, mProtectedDataMap,
-                          LLSDSerialize::SIZE_UNLIMITED) == LLSDParser::PARSE_FAILURE)
-        {
-            LLTHROW(LLProtectedDataException("Config file cannot be decrypted."));
-        }
-    }
-}
-
 void LLSecAPIBasicHandler::_readProtectedData()
 {
-    unsigned char unique_id[MAC_ADDRESS_BYTES];
+    std::string plaintext;
+    struct Cleanse
+    {
+        std::string& data;
+        ~Cleanse() { if (!data.empty()) OPENSSL_cleanse(data.data(), data.size()); }
+    } cleanse{plaintext};
     try
     {
-        // try default id
-        LLMachineID::getUniqueID(unique_id, sizeof(unique_id));
-        _readProtectedData(unique_id, sizeof(unique_id));
+        mVault = std::make_shared<HoloneonVault::Vault>(mVaultBackend);
+        if (!mVault->open(HoloneonVault::pathFromUtf8(mProtectedDataFilename), plaintext))
+        {
+            LLTHROW(LLProtectedDataException(mVault->error()));
+        }
+        if (plaintext.empty()) return; // No vault yet.
+
+        LLPointer<LLSDParser> parser = new LLSDXMLParser();
+        std::istringstream parse_stream(plaintext);
+        LLSD parsed;
+        if (parser->parse(parse_stream, parsed, LLSDSerialize::SIZE_UNLIMITED) ==
+                LLSDParser::PARSE_FAILURE || !parsed.isMap())
+        {
+            LLTHROW(LLProtectedDataException("Credential vault data is invalid."));
+        }
+        mProtectedDataMap = parsed;
     }
-    catch(LLProtectedDataException&)
+    catch (const LLProtectedDataException&)
     {
-        // try with legacy id, it will return false if it is identical to getUniqueID
-        // or if it is not assigned/not in use
-        if (LLMachineID::getLegacyID(unique_id, sizeof(unique_id)))
-        {
-            _readProtectedData(unique_id, sizeof(unique_id));
-        }
-        else
-        {
-            throw;
-        }
+        if (mVault) mVault->disable();
+        throw;
+    }
+    catch (...)
+    {
+        if (mVault) mVault->disable();
+        LLTHROW(LLProtectedDataException("Could not read credential vault."));
     }
 }
 
 void LLSecAPIBasicHandler::_writeProtectedData()
 {
-    std::ostringstream formatted_data_ostream;
-    U8 salt[STORE_SALT_SIZE];
-    U8 buffer[BUFFER_READ_SIZE];
-    U8 encrypted_buffer[BUFFER_READ_SIZE];
-
-
-    if(mProtectedDataMap.isUndefined())
-    {
-        LLFile::remove(mProtectedDataFilename);
-        return;
-    }
-    // create a string with the formatted data.
-    LLSDSerialize::toXML(mProtectedDataMap, formatted_data_ostream);
-    std::istringstream formatted_data_istream(formatted_data_ostream.str());
-    // generate the seed
-    RAND_bytes(salt, STORE_SALT_SIZE);
-
-
-    // write to a temp file so we don't clobber the initial file if there is
-    // an error.
-    std::string tmp_filename = mProtectedDataFilename + ".tmp";
-
-    llofstream protected_data_stream(tmp_filename.c_str(),
-                                     std::ios_base::binary);
-    EVP_CIPHER_CTX *ctx = NULL;
+    // A failed read or unavailable key store must never erase an existing vault.
+    if (!mVault || !mVault->writable()) return;
     try
     {
-
-        ctx = EVP_CIPHER_CTX_new();
-        // todo: ctx error handling
-
-        EVP_EncryptInit(ctx, EVP_rc4(), salt, NULL);
-        unsigned char unique_id[MAC_ADDRESS_BYTES];
-        LLMachineID::getUniqueID(unique_id, sizeof(unique_id));
-        LLXORCipher cipher(unique_id, sizeof(unique_id));
-        cipher.encrypt(salt, STORE_SALT_SIZE);
-        protected_data_stream.write((const char *)salt, STORE_SALT_SIZE);
-
-        while (formatted_data_istream.good())
+        std::ostringstream xml;
+        LLSDSerialize::toXML(mProtectedDataMap.isMap() ? mProtectedDataMap : LLSD::emptyMap(), xml);
+        std::string plaintext = std::move(xml).str();
+        struct Cleanse
         {
-            formatted_data_istream.read((char *)buffer, BUFFER_READ_SIZE);
-            if(formatted_data_istream.gcount() == 0)
-            {
-                break;
-            }
-            int encrypted_length;
-            EVP_EncryptUpdate(ctx, encrypted_buffer, &encrypted_length,
-                          buffer, (int)formatted_data_istream.gcount());
-            protected_data_stream.write((const char *)encrypted_buffer, encrypted_length);
-        }
-
-        // no EVP_EncrypteFinal, as this is a stream cipher
-        EVP_CIPHER_CTX_free(ctx);
-
-        protected_data_stream.close();
+            std::string& data;
+            ~Cleanse() { if (!data.empty()) OPENSSL_cleanse(data.data(), data.size()); }
+        } cleanse{plaintext};
+        if (mVault->save(plaintext)) return;
+        LL_WARNS("SECAPI") << mVault->error() << LL_ENDL;
     }
     catch (...)
     {
-        LOG_UNHANDLED_EXCEPTION("LLProtectedDataException(Error writing Protected Data Store)");
-        // it's good practice to clean up any secure information on error
-        // (even though this file isn't really secure.  Perhaps in the future
-        // it may be, however.
-        LLFile::remove(tmp_filename);
-
-        if (ctx)
-        {
-            EVP_CIPHER_CTX_free(ctx);
-        }
-
-        // EXP-1825 crash in LLSecAPIBasicHandler::_writeProtectedData()
-        // Decided throwing an exception here was overkill until we figure out why this happens
-        //LLTHROW(LLProtectedDataException("Error writing Protected Data Store"));
+        mVault->disable();
+        LL_WARNS("SECAPI") << "Could not persist protected credentials." << LL_ENDL;
     }
-
-    try
-    {
-        // move the temporary file to the specified file location.
-        if(((   (LLFile::isfile(mProtectedDataFilename) != 0)
-             && (LLFile::remove(mProtectedDataFilename) != 0)))
-           || (LLFile::rename(tmp_filename, mProtectedDataFilename)))
-        {
-            LL_WARNS() << "LLProtectedDataException(Could not overwrite protected data store)" << LL_ENDL;
-            LLFile::remove(tmp_filename);
-
-            // EXP-1825 crash in LLSecAPIBasicHandler::_writeProtectedData()
-            // Decided throwing an exception here was overkill until we figure out why this happens
-            //LLTHROW(LLProtectedDataException("Could not overwrite protected data store"));
-        }
-    }
-    catch (...)
-    {
-        LOG_UNHANDLED_EXCEPTION(STRINGIZE("renaming '" << tmp_filename << "' to '"
-                                          << mProtectedDataFilename << "'"));
-        // it's good practice to clean up any secure information on error
-        // (even though this file isn't really secure.  Perhaps in the future
-        // it may be, however).
-        LLFile::remove(tmp_filename);
-
-        //crash in LLSecAPIBasicHandler::_writeProtectedData()
-        // Decided throwing an exception here was overkill until we figure out why this happens
-        //LLTHROW(LLProtectedDataException("Error writing Protected Data Store"));
-    }
+    notifyCredentialPersistenceFailure();
 }
 
 // instantiate a certificate from a pem string
@@ -1654,33 +1518,6 @@ LLPointer<LLCredential> LLSecAPIBasicHandler::loadCredential(const std::string& 
             authenticator = credential["authenticator"];
         }
         result->setCredentialData(identifier, authenticator);
-    }
-    else
-    {
-        // credential was not in protected storage, so pull the credential
-        // from the legacy store.
-        std::string first_name = gSavedSettings.getString("FirstName");
-        std::string last_name = gSavedSettings.getString("LastName");
-
-        if ((first_name != "") &&
-            (last_name != ""))
-        {
-            LLSD identifier = LLSD::emptyMap();
-            LLSD authenticator;
-            identifier["type"] = "agent";
-            identifier["first_name"] = first_name;
-            identifier["last_name"] = last_name;
-
-            std::string legacy_password = _legacyLoadPassword();
-            if (legacy_password.length() > 0)
-            {
-                authenticator = LLSD::emptyMap();
-                authenticator["type"] = "hash";
-                authenticator["algorithm"] = "md5";
-                authenticator["secret"] = legacy_password;
-            }
-            result->setCredentialData(identifier, authenticator);
-        }
     }
     return result;
 }
@@ -1865,35 +1702,6 @@ std::vector<std::string> LLSecAPIBasicHandler::listCredentials()
     }
     else return std::vector<std::string>();
 }
-
-// load the legacy hash for agni, and decrypt it given the
-// mac address
-std::string LLSecAPIBasicHandler::_legacyLoadPassword()
-{
-    const S32 HASHED_LENGTH = 32;
-    std::vector<U8> buffer(HASHED_LENGTH);
-    llifstream password_file(mLegacyPasswordPath.c_str(), llifstream::binary);
-
-    if(password_file.fail())
-    {
-        return std::string("");
-    }
-
-    password_file.read((char*)&buffer[0], buffer.size());
-    if(password_file.gcount() != buffer.size())
-    {
-        return std::string("");
-    }
-
-    // Decipher with MAC address
-    unsigned char unique_id[MAC_ADDRESS_BYTES];
-    LLMachineID::getUniqueID(unique_id, sizeof(unique_id));
-    LLXORCipher cipher(unique_id, sizeof(unique_id));
-    cipher.decrypt(&buffer[0], static_cast<U32>(buffer.size()));
-
-    return std::string((const char*)&buffer[0], buffer.size());
-}
-
 
 // return an identifier for the user
 std::string LLSecAPIBasicCredential::userID() const
