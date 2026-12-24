@@ -553,8 +553,6 @@ HttpStatus HttpOpRequest::prepareRequest(HttpService * service)
     }
 
     long follow_redirect(1L);
-    long sslPeerV(0L);
-    long sslHostV(0L);
     long dnsCacheTimeout(-1L);
     long nobody(0L);
     curl_off_t lastModified(0L);
@@ -562,16 +560,14 @@ HttpStatus HttpOpRequest::prepareRequest(HttpService * service)
     if (mReqOptions)
     {
         follow_redirect = mReqOptions->getFollowRedirects() ? 1L : 0L;
-        sslPeerV = mReqOptions->getSSLVerifyPeer() ? 1L : 0L;
-        sslHostV = mReqOptions->getSSLVerifyHost() ? 2L : 0L;
         dnsCacheTimeout = mReqOptions->getDNSCacheTimeout();
         nobody = mReqOptions->getHeadersOnly() ? 1L : 0L;
         lastModified = (curl_off_t)mReqOptions->getLastModified();
     }
     check_curl_easy_setopt(mCurlHandle, CURLOPT_FOLLOWLOCATION, follow_redirect);
 
-    check_curl_easy_setopt(mCurlHandle, CURLOPT_SSL_VERIFYPEER, sslPeerV);
-    check_curl_easy_setopt(mCurlHandle, CURLOPT_SSL_VERIFYHOST, sslHostV);
+    check_curl_easy_setopt(mCurlHandle, CURLOPT_SSL_VERIFYPEER, 1L);
+    check_curl_easy_setopt(mCurlHandle, CURLOPT_SSL_VERIFYHOST, 2L);
 
     check_curl_easy_setopt(mCurlHandle, CURLOPT_NOBODY, nobody);
 
@@ -1058,17 +1054,7 @@ CURLcode HttpOpRequest::curlSslCtxCallback(CURL *curl, void *sslctx, void *userd
     if (op->mCallbackSSLVerify)
     {
         SSL_CTX * ctx = (SSL_CTX *)sslctx;
-        if (op->mReqOptions && op->mReqOptions->getSSLVerifyPeer())
-        {
-            // verification for ssl certs
-            SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER, NULL);
-        }
-        else
-        {
-            // disable any default verification for server certs
-            // Ex: setting urls (assume non-SL) for parcel media in LLFloaterURLEntry
-            SSL_CTX_set_verify(ctx, SSL_VERIFY_NONE, NULL);
-        }
+        SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER, nullptr);
         // set the verification callback.
         SSL_CTX_set_cert_verify_callback(ctx, sslCertVerifyCallback, userdata);
         // the calls are void

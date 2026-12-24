@@ -9394,17 +9394,6 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
-    <key>NoVerifySSLCert</key>
-    <map>
-      <key>Comment</key>
-      <string>Do not verify SSL peers.</string>
-      <key>Persist</key>
-      <integer>1</integer>
-      <key>Type</key>
-      <string>Boolean</string>
-      <key>Value</key>
-      <integer>0</integer>
-    </map>
     <key>NotificationCanEmbedInIM</key>
     <map>
       <key>Comment</key>

@@ -518,7 +518,7 @@ bool LLCrashLogger::runCrashLogPost(std::string host, LLSD data, std::string msg
     LLCore::HttpOptions::ptr_t httpOpts = std::make_shared<LLCore::HttpOptions>();
 
     httpOpts->setTimeout(timeout);
-    httpOpts->setSSLVerifyPeer(false);
+    httpOpts->setSSLVerifyPeer(true);
 
     for(int i = 0; i < retries; ++i)
     {

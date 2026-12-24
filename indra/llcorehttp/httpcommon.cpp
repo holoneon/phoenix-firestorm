@@ -297,7 +297,7 @@ CURL *getCurlTemplateHandle()
             check_curl_code(result, CURLOPT_FOLLOWLOCATION);
             result = curl_easy_setopt(curlpTemplateHandle, CURLOPT_SSL_VERIFYPEER, 1);
             check_curl_code(result, CURLOPT_SSL_VERIFYPEER);
-            result = curl_easy_setopt(curlpTemplateHandle, CURLOPT_SSL_VERIFYHOST, 0);
+            result = curl_easy_setopt(curlpTemplateHandle, CURLOPT_SSL_VERIFYHOST, 2L);
             check_curl_code(result, CURLOPT_SSL_VERIFYHOST);
 
             // The Linksys WRT54G V5 router has an issue with frequent

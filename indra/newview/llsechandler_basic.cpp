@@ -1037,13 +1037,6 @@ void LLBasicCertificateStore::validate(int validation_policy,
                                        LLPointer<LLCertificateChain> cert_chain,
                                        const LLSD& validation_params)
 {
-    // If --no-verify-ssl-cert was passed on the command line, stop right now.
-    if (gSavedSettings.getBOOL("NoVerifySSLCert"))
-    {
-        LL_WARNS_ONCE("SECAPI") << "All Certificate validation disabled; viewer operation is insecure" << LL_ENDL;
-        return;
-    }
-
     if(cert_chain->size() < 1)
     {
         LLTHROW(LLCertException(LLSD::emptyMap(), "No certs in chain"));

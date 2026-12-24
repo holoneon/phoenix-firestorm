@@ -292,12 +292,6 @@
       <string>NoAudio</string>
     </map>
 
-    <key>no-verify-ssl-cert</key>
-    <map>
-      <key>map-to</key>
-      <string>NoVerifySSLCert</string>
-    </map>
-
     <key>novoice</key>
     <map>
       <key>desc</key>

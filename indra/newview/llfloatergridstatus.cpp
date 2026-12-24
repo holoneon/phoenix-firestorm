@@ -106,7 +106,7 @@ void LLFloaterGridStatus::getGridStatusRSSCoro()
     LLCore::HttpOptions::ptr_t httpOpts = std::make_shared<LLCore::HttpOptions>();
     LLCore::HttpHeaders::ptr_t httpHeaders = std::make_shared<LLCore::HttpHeaders>();
 
-    httpOpts->setSSLVerifyPeer(false); // We want this data even if SSL fails
+    httpOpts->setSSLVerifyPeer(true);
     httpHeaders->append(HTTP_OUT_HEADER_CONTENT_TYPE, HTTP_CONTENT_TEXT_XML);
 
     // <FS:Beq> FIRE-30562 [OpenSim] Grid Status

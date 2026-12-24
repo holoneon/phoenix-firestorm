@@ -32,7 +32,7 @@
 namespace LLCore
 {
 
-    bool HttpOptions::sDefaultVerifyPeer = false;
+    bool HttpOptions::sDefaultVerifyPeer = true;
 
 HttpOptions::HttpOptions() :
     mWantHeaders(false),
@@ -45,7 +45,7 @@ HttpOptions::HttpOptions() :
     mUseRetryAfter(HTTP_USE_RETRY_AFTER_DEFAULT),
     mFollowRedirects(true),
     mVerifyPeer(sDefaultVerifyPeer),
-    mVerifyHost(false),
+    mVerifyHost(true),
     mDNSCacheTimeout(-1L),
     mLastModified(0),
     mNoBody(false)
@@ -126,7 +126,6 @@ void HttpOptions::setHeadersOnly(bool nobody)
     if (mNoBody)
     {
         setWantHeaders(true);
-        setSSLVerifyPeer(false);
     }
 }
 

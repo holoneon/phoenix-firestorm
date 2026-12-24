@@ -1385,8 +1385,6 @@
   <string>Desativar o pré-carregamento de som e imagem.</string>
   <key>NoQuickTime</key>
   <string>Desativar o QuickTime para uma execução específica do viewer.</string>
-  <key>NoVerifySSLCert</key>
-  <string>Não verificar os pares SSL.</string>
   <key>NonInteractive</key>
   <string>Executar em um modo semi-headless em que apenas o login e o logout precisam funcionar.</string>
   <key>NonvisibleObjectsInMemoryTime</key>

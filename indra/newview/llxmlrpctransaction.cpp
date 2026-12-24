@@ -124,27 +124,22 @@ LLXMLRPCTransaction::Handler::Handler(LLCore::HttpRequest::ptr_t &request,
 {
 }
 
-void LLXMLRPCTransaction::Handler::onCompleted(LLCore::HttpHandle handle,
-    LLCore::HttpResponse * response)
+void LLXMLRPCTransaction::Handler::onCompleted(
+    LLCore::HttpHandle handle,
+    LLCore::HttpResponse* response)
 {
     LLCore::HttpStatus status = response->getStatus();
 
     if (!status)
     {
         mImpl->setHttpStatus(status);
-        LLSD errordata = status.getErrorData();
-        mImpl->mErrorCertData = errordata;
+        mImpl->mErrorCertData = status.getErrorData();
 
-        if ((status.toULong() != CURLE_SSL_PEER_CERTIFICATE) &&
-            (status.toULong() != CURLE_SSL_CACERT))
+        if (status.toULong() != CURLE_PEER_FAILED_VERIFICATION)
         {
-            // if we have a curl error that's not already been handled
-            // (a non cert error), then generate the warning message as
-            // appropriate
             LL_WARNS() << "LLXMLRPCTransaction error "
-                << status.toHex() << ": " << status.toString() << LL_ENDL;
-            LL_WARNS() << "LLXMLRPCTransaction request URI: "
-                << mImpl->mURI << LL_ENDL;
+                << status.toHex() << ": "
+                << status.toString() << LL_ENDL;
         }
 
         return;
@@ -224,17 +219,16 @@ LLXMLRPCTransaction::Impl::Impl
     }
 
     const bool strict = http_params["holoneon_mfa_strict"].asBoolean();
-    bool vefifySSLCert = strict || !gSavedSettings.getBOOL("NoVerifySSLCert");
     if (strict)
     {
         httpOpts->setFollowRedirects(false);
         httpOpts->setRetries(0);
-        httpOpts->setSensitive(true);
     }
     mCertStore = gSavedSettings.getString("CertStore");
 
-    httpOpts->setSSLVerifyPeer(vefifySSLCert);
-    httpOpts->setSSLVerifyHost(vefifySSLCert);
+    httpOpts->setSensitive(true);
+    httpOpts->setSSLVerifyPeer(true);
+    httpOpts->setSSLVerifyHost(true);
 
     // LLRefCounted starts with a 1 ref, so don't add a ref in the smart pointer
     httpHeaders = std::make_shared<LLCore::HttpHeaders>();
@@ -427,26 +421,21 @@ void LLXMLRPCTransaction::Impl::setHttpStatus(const LLCore::HttpStatus &status)
 
     switch (code)
     {
-    case CURLE_COULDNT_RESOLVE_HOST:
-        args["[HOSTNAME]"] = failuri.hostName();
-        message = LLTrans::getString("couldnt_resolve_host", args);
-        break;
-
-#if CURLE_SSL_PEER_CERTIFICATE != CURLE_SSL_CACERT
-    case CURLE_SSL_PEER_CERTIFICATE:
-        message = LLTrans::getString("ssl_peer_certificate");
-        break;
-#endif
-// <FS:ND/> CURLE_SSL_CACERT has been deprecated, the LIBCURL-VERSION_NUM check is probably no checking for the lowest curl vesion this did happen
-#if LIBCURL_VERSION_NUM < 0x075100
-    case CURLE_SSL_CACERT:
-#endif
-    case CURLE_SSL_CONNECT_ERROR:
-        message = LLTrans::getString("ssl_connect_error");
-        break;
-
-    default:
-        break;
+        case CURLE_COULDNT_RESOLVE_HOST:
+            args["[HOSTNAME]"] = failuri.hostName();
+            message = LLTrans::getString("couldnt_resolve_host", args);
+            break;
+    
+        case CURLE_PEER_FAILED_VERIFICATION:
+            message = LLTrans::getString("ssl_peer_certificate");
+            break;
+    
+        case CURLE_SSL_CONNECT_ERROR:
+            message = LLTrans::getString("ssl_connect_error");
+            break;
+    
+        default:
+            break;
     }
 
     mCurlCode = code;

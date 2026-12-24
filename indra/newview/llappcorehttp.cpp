@@ -127,8 +127,6 @@ static const struct
 };
 
 static void setting_changed();
-static void ssl_verification_changed();
-
 
 LLAppCoreHttp::HttpClass::HttpClass()
     : mPolicy(LLCore::HttpRequest::DEFAULT_POLICY_ID),
@@ -201,31 +199,8 @@ void LLAppCoreHttp::init()
                          << LL_ENDL;
     }
 
-    // Set up SSL Verification call back.
-    status = LLCore::HttpRequest::setStaticPolicyOption(LLCore::HttpRequest::PO_SSL_VERIFY_CALLBACK,
-                                                        LLCore::HttpRequest::GLOBAL_POLICY_ID,
-                                                        sslVerify, NULL);
-    if (!status)
-    {
-        LL_WARNS("Init") << "Failed to set SSL Verification.  Reason:  " << status.toString() << LL_ENDL;
-    }
-
-    // Set up Default SSL Verification option.
-    const std::string no_verify_ssl("NoVerifySSLCert");
-    if (gSavedSettings.controlExists(no_verify_ssl))
-    {
-        LLPointer<LLControlVariable> cntrl_ptr = gSavedSettings.getControl(no_verify_ssl);
-        if (cntrl_ptr.isNull())
-        {
-            LL_WARNS("Init") << "Unable to set signal on global setting '" << no_verify_ssl
-                << "'" << LL_ENDL;
-        }
-        else
-        {
-            mSSLNoVerifySignal = cntrl_ptr->getCommitSignal()->connect(boost::bind(&ssl_verification_changed));
-            LLCore::HttpOptions::setDefaultSSLVerifyPeer(!cntrl_ptr->getValue().asBoolean());
-        }
-    }
+    // Use native libcurl/OpenSSL certificate verification.
+    LLCore::HttpOptions::setDefaultSSLVerifyPeer(true);
 
     // Tracing levels for library & libcurl (note that 2 & 3 are beyond spammy):
     // 0 - None
@@ -321,11 +296,6 @@ void setting_changed()
     LLAppViewer::instance()->getAppCoreHttp().refreshSettings(false);
 }
 
-void ssl_verification_changed()
-{
-    LLCore::HttpOptions::setDefaultSSLVerifyPeer(!gSavedSettings.getBOOL("NoVerifySSLCert"));
-}
-
 namespace
 {
     // The NoOpDeletor is used when wrapping LLAppCoreHttp in a smart pointer below for
@@ -385,7 +355,6 @@ void LLAppCoreHttp::cleanup()
     {
         mHttpClasses[i].mSettingsSignal.disconnect();
     }
-    mSSLNoVerifySignal.disconnect();
     mPipelinedSignal.disconnect();
 
     delete mRequest;
@@ -534,67 +503,6 @@ void LLAppCoreHttp::refreshSettings(bool initial)
         }
     }
 }
-
-LLCore::HttpStatus LLAppCoreHttp::sslVerify(const std::string &url,
-    const LLCore::HttpHandler::ptr_t &handler, void *appdata)
-{
-    if (gDisconnected)
-    {
-        return LLCore::HttpStatus(LLCore::HttpStatus::EXT_CURL_EASY, CURLE_OPERATION_TIMEDOUT);
-    }
-
-    LLCore::HttpStatus result;
-    try
-    {
-        X509_STORE_CTX *ctx = static_cast<X509_STORE_CTX *>(appdata);
-        LLPointer<LLCertificateStore> store = gSecAPIHandler->getCertificateStore("");
-        LLPointer<LLCertificateChain> chain = gSecAPIHandler->getCertificateChain(ctx);
-        LLSD validation_params = LLSD::emptyMap();
-        LLURI uri(url);
-
-        validation_params[CERT_HOSTNAME] = uri.hostName();
-
-        // *TODO: In the case of an exception while validating the cert, we need a way
-        // to pass the offending(?) cert back out. *Rider*
-
-        // don't validate hostname.  Let libcurl do it instead.  That way, it'll handle redirects
-        store->validate(VALIDATION_POLICY_SSL & (~VALIDATION_POLICY_HOSTNAME), chain, validation_params);
-    }
-    catch (LLCertValidationTrustException &cert_exception)
-    {
-        // this exception is is handled differently than the general cert
-        // exceptions, as we allow the user to actually add the certificate
-        // for trust.
-        // therefore we pass back a different error code
-        // NOTE: We're currently 'wired' to pass around CURL error codes.  This is
-        // somewhat clumsy, as we may run into errors that do not map directly to curl
-        // error codes.  Should be refactored with login refactoring, perhaps.
-        result = LLCore::HttpStatus(LLCore::HttpStatus::EXT_CURL_EASY, CURLE_SSL_CACERT);
-        result.setMessage(cert_exception.what());
-        LLSD certdata = cert_exception.getCertData();
-        result.setErrorData(certdata);
-        // We should probably have a more generic way of passing information
-        // back to the error handlers.
-    }
-    catch (LLCertException &cert_exception)
-    {
-        result = LLCore::HttpStatus(LLCore::HttpStatus::EXT_CURL_EASY, CURLE_SSL_PEER_CERTIFICATE);
-        result.setMessage(cert_exception.what());
-        LLSD certdata = cert_exception.getCertData();
-        result.setErrorData(certdata);
-    }
-    catch (...)
-    {
-        LOG_UNHANDLED_EXCEPTION(STRINGIZE("('" << url << "')"));
-        // any other odd error, we just handle as a connect error.
-        result = LLCore::HttpStatus(LLCore::HttpStatus::EXT_CURL_EASY, CURLE_SSL_CONNECT_ERROR);
-    }
-
-    return result;
-}
-
-
-
 
 void LLAppCoreHttp::onCompleted(LLCore::HttpHandle, LLCore::HttpResponse *)
 {

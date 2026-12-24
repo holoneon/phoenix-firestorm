@@ -63,7 +63,6 @@ namespace tut
             // LLXMLRPCTransaction. The values reflect reality for this test
             // executable; hopefully these values are correct.
             gSavedSettings.declareBOOL("BrowserProxyEnabled", false, "", LLControlVariable::PERSIST_NO); // don't persist
-            gSavedSettings.declareBOOL("NoVerifySSLCert", true, "", LLControlVariable::PERSIST_NO); // don't persist
         }
 
         // LLEventPump listener signature

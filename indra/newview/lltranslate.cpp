@@ -171,7 +171,7 @@ void LLTranslationAPIHandler::verifyKeyCoro(LLTranslate::EService service, LLSD 
     initHttpHeader(httpHeaders, user_agent, key);
 
     httpOpts->setFollowRedirects(true);
-    httpOpts->setSSLVerifyPeer(false);
+    httpOpts->setSSLVerifyPeer(true);
 
     std::string url = this->getKeyVerificationURL(key);
     if (url.empty())
@@ -224,7 +224,7 @@ void LLTranslationAPIHandler::translateMessageCoro(LanguagePair_t fromTo, std::s
         LLVersionInfo::instance().getBuild(), ')');
 
     initHttpHeader(httpHeaders, user_agent);
-    httpOpts->setSSLVerifyPeer(false);
+    httpOpts->setSSLVerifyPeer(true);
 
     std::string url = this->getTranslateURL(fromTo.first, fromTo.second, msg);
     if (url.empty())

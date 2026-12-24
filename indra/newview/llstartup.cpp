@@ -401,7 +401,6 @@ void release_start_screen();
 void reset_login();
 LLSD transform_cert_args(LLPointer<LLCertificate> cert);
 void general_cert_done(const LLSD& notification, const LLSD& response);
-void trust_cert_done(const LLSD& notification, const LLSD& response);
 void apply_udp_blacklist(const std::string& csv);
 // <FS:CR> Aurora Sim
 //bool process_login_success_response();
@@ -1960,63 +1959,23 @@ bool idle_startup()
                     {
                         error_code = response["errorcode"].asString();
                     }
-                    if ((reason_response == "CURLError") &&
-                        (error_code == "SSL_CACERT" || error_code == "SSL_PEER_CERTIFICATE") &&
-                        response.has("certificate"))
+                    if (reason_response == "CURLError" &&
+                        (error_code == "SSL_CACERT" ||
+                         error_code == "SSL_PEER_CERTIFICATE" ||
+                         error_code == "PEER_FAILED_VERIFICATION"))
                     {
-                        // This was a certificate error, so grab the certificate
-                        // and throw up the appropriate dialog.
-                        LLPointer<LLCertificate> certificate;
-                        try
-                        {
-                            certificate = gSecAPIHandler->getCertificate(response["certificate"]);
-                        }
-                        catch (LLCertException &cert_exception)
-                        {
-                            LL_WARNS("LLStartUp", "SECAPI") << "Caught " << cert_exception.what() << " certificate expception on getCertificate("<< response["certificate"] << ")" << LL_ENDL;
-                            LLSD args;
-                            args["REASON"] = LLTrans::getString(cert_exception.what());
-
-                            LLNotificationsUtil::add("GeneralCertificateErrorShort", args, response,
-                                general_cert_done);
-
-                            reset_login();
-                            gSavedSettings.setBOOL("AutoLogin", false);
-                            show_connect_box = true;
-                        }
-                        if(certificate)
-                        {
-                            LLSD args = transform_cert_args(certificate);
-
-                            if(error_code == "SSL_CACERT")
-                            {
-                                // if we are handling an untrusted CA, throw up the dialog
-                                // with the 'trust this CA' button.
-                                LLNotificationsUtil::add("TrustCertificateError", args, response,
-                                                        trust_cert_done);
-
-                                // <FS:Ansariel> Not needed here - done below
-                                //show_connect_box = true;
-                            }
-                            else
-                            {
-                                // the certificate exception returns a unique string for each type of exception.
-                                // we grab this string via the LLUserAuth object, and use that to grab the localized
-                                // string.
-                                args["REASON"] = LLTrans::getString(message_response);
-
-                                LLNotificationsUtil::add("GeneralCertificateError", args, response,
-                                                         general_cert_done);
-
-                                // <FS:Ansariel> Not needed here - done below & in transition_back_to_login_panel()
-                                //reset_login();
-                                //gSavedSettings.setBOOL("AutoLogin", false);
-                                //show_connect_box = true;
-                                // </FS:Ansariel>
-
-                            }
-
-                        }
+                        LLSD args;
+                        args["REASON"] =
+                            "The server's TLS certificate could not be verified. "
+                            "Check the grid's certificate and login URL.";
+                    
+                        gSavedSettings.setBOOL("AutoLogin", false);
+                    
+                        LLNotificationsUtil::add(
+                            "GeneralCertificateErrorShort",
+                            args,
+                            response,
+                            general_cert_done);
                     }
                     else if (reason_response == "BadType")
                     {
@@ -4057,8 +4016,6 @@ void asset_callback_nothing(const LLUUID&, LLAssetType::EType, void*, S32)
 const S32 OPT_CLOSED_WINDOW = -1;
 const S32 OPT_MALE = 0;
 const S32 OPT_FEMALE = 1;
-const S32 OPT_TRUST_CERT = 0;
-const S32 OPT_CANCEL_TRUST = 1;
 
 bool callback_choose_gender(const LLSD& notification, const LLSD& response)
 {
@@ -4723,39 +4680,6 @@ void general_cert_done(const LLSD& notification, const LLSD& response)
     //LLPanelLogin::giveFocus();
     transition_back_to_login_panel(std::string());
     // </FS:Ansariel> [FS Login Panel]
-}
-
-// check to see if the user wants to trust the cert.
-// if they do, add it to the cert store and
-void trust_cert_done(const LLSD& notification, const LLSD& response)
-{
-    S32 option = LLNotification::getSelectedOption(notification, response);
-    switch(option)
-    {
-        case OPT_TRUST_CERT:
-        {
-            LLPointer<LLCertificate> cert = gSecAPIHandler->getCertificate(notification["payload"]["certificate"]);
-            LLPointer<LLCertificateStore> store = gSecAPIHandler->getCertificateStore(gSavedSettings.getString("CertStore"));
-            store->add(cert);
-            store->save();
-            LLStartUp::setStartupState( STATE_LOGIN_CLEANUP );
-            break;
-        }
-        case OPT_CANCEL_TRUST:
-            // <FS:Ansariel> That's what transition_back_to_login_panel is for and does!
-            //reset_login();
-            //gSavedSettings.setBOOL("AutoLogin", false);
-            //LLStartUp::setStartupState( STATE_LOGIN_SHOW );
-            transition_back_to_login_panel(std::string());
-            // </FS:Ansariel>
-        default:
-            // <FS:Ansariel> [FS Login Panel]
-            //LLPanelLogin::giveFocus();
-            transition_back_to_login_panel(std::string());
-            // </FS:Ansariel> [FS Login Panel]
-            break;
-    }
-
 }
 
 void apply_udp_blacklist(const std::string& csv)
