@@ -332,8 +332,7 @@ bool upload(Report& report, std::string& error, const std::string& test_url)
     if (!microcode.empty())
     {
         // <FS:Beq/> Send the saved CPU microcode revision to BugSplat.
-        curl_formadd(&form, &tail, CURLFORM_COPYNAME, "FS-CPU_Microcode",
-                     CURLFORM_COPYCONTENTS, microcode.c_str(), CURLFORM_END);
+        field("FS-CPU_Microcode", microcode);
     }
     save(report);
     log(report, "Submitting report to BugSplat database " + report.database + ".");
