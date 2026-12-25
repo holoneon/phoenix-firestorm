@@ -275,11 +275,14 @@ void HttpCoroHandler::onCompleted(LLCore::HttpHandle handle, LLCore::HttpRespons
         result = LLSD::emptyMap();
         LLCore::HttpStatus::type_enum_t errType = status.getType();
 
-        LL_WARNS("CoreHTTP")
-            << "Possible failure [" << status.toTerseString() << "] cannot "<< response->getRequestMethod()
-            << " url '" << response->getRequestURL()
-            << "' because " << status.toString()
-            << LL_ENDL;
+        if (!response->isExpectedStatus())
+        {
+            LL_WARNS("CoreHTTP")
+                << "Possible failure [" << status.toTerseString() << "] cannot "<< response->getRequestMethod()
+                << " url '" << response->getRequestURL()
+                << "' because " << status.toString()
+                << LL_ENDL;
+        }
         if ((errType >= 400) && (errType < 500))
         {
             LLSD body = this->parseBody(response, parseSuccess);

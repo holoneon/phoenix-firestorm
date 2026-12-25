@@ -214,6 +214,16 @@ public:
             return mRequestMethod;
         }
 
+    void setExpectedStatus(bool expected)
+        {
+            mExpectedStatus = expected;
+        }
+    
+    bool isExpectedStatus() const
+        {
+            return mExpectedStatus;
+        }
+
 protected:
     // Response data here
     HttpStatus          mStatus;
@@ -229,6 +239,7 @@ protected:
     std::string         mRequestMethod;
 
     TransferStats::ptr_t    mStats;
+    bool mExpectedStatus = false;
 };
 
 

@@ -190,6 +190,20 @@ public:
 
     static void         setDefaultSSLVerifyPeer(bool verify);
 
+    // Suppress warnings for an expected HTTP response status.
+    // Does not change HTTP success or failure semantics.
+    void setExpectedHttpStatus(int status)
+    {
+        mExpectedHttpStatus = status;
+    }
+    
+    bool isExpectedHttpStatus(const HttpStatus& status) const
+    {
+        return mExpectedHttpStatus != 0 &&
+               status.isHttpStatus() &&
+               status.getType() == mExpectedHttpStatus;
+    }
+
 protected:
     bool                mWantHeaders;
     int                 mTracing;
@@ -208,6 +222,8 @@ protected:
     time_t              mLastModified;
 
     static bool         sDefaultVerifyPeer;
+    int mExpectedHttpStatus = 0;
+
 }; // end class HttpOptions
 
 

@@ -183,6 +183,9 @@ namespace Details
         if (LLGridManager::instance().isInOpenSim())
         {
             httpOpts->setTransferTimeout(60);
+
+            // OpenSim returns 502 when the event queue is empty.
+            httpOpts->setExpectedHttpStatus(HTTP_BAD_GATEWAY);
         }
 #endif
         // </FS:Ansariel>

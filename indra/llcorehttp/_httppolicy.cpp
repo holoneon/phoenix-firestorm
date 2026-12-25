@@ -371,55 +371,53 @@ bool HttpPolicy::cancel(HttpHandle handle)
     return false;
 }
 
-
-bool HttpPolicy::stageAfterCompletion(const HttpOpRequest::ptr_t &op)
+bool HttpPolicy::stageAfterCompletion(
+    const HttpOpRequest::ptr_t &op)
 {
     // Retry or finalize
-    if (! op->mStatus)
+    if (!op->mStatus)
     {
-        // *DEBUG:  For "[curl:bugs] #1420" tests.  This will interfere
-        // with unit tests due to allocation retention by logging code.
-        // But you won't be checking this in enabled.
-#if 0
-        if (op->mStatus == HttpStatus(HttpStatus::EXT_CURL_EASY, CURLE_OPERATION_TIMEDOUT))
+        if (op->mPolicyRetries < op->mPolicyRetryLimit &&
+            op->mStatus.isRetryable())
         {
-            LL_WARNS(LOG_CORE) << "HTTP request " << op->getHandle()
-                               << " timed out."
-                               << LL_ENDL;
-        }
-#endif
-
-        // If this failed, we might want to retry.
-        if (op->mPolicyRetries < op->mPolicyRetryLimit && op->mStatus.isRetryable())
-        {
-            // Okay, worth a retry.
             retryOp(op);
-            return true;                // still active/ready
+            return true;
         }
     }
 
-    // This op is done, finalize it delivering it to the reply queue...
-    if (! op->mStatus)
+    // Finalize the completed request.
+    if (!op->mStatus)
     {
-        LL_WARNS(LOG_CORE) << "HTTP request " << op->getHandle()
-                           << " failed after " << op->mPolicyRetries
-                           << " retries.  Reason:  " << op->mStatus.toString()
-                           << " (" << op->mStatus.toTerseString() << ")"
-                           << LL_ENDL;
+        const bool expected =
+            op->mReqOptions &&
+            op->mReqOptions->isExpectedHttpStatus(op->mStatus);
+
+        if (!expected)
+        {
+            LL_WARNS(LOG_CORE)
+                << "HTTP request " << op->getHandle()
+                << " failed after " << op->mPolicyRetries
+                << " retries. Reason: " << op->mStatus.toString()
+                << " (" << op->mStatus.toTerseString() << ")"
+                << LL_ENDL;
+        }
     }
     else if (op->mPolicyRetries)
     {
-        LL_DEBUGS(LOG_CORE) << "HTTP request " << op->getHandle()
-                            << " succeeded on retry " << op->mPolicyRetries << "."
-                            << LL_ENDL;
+        LL_DEBUGS(LOG_CORE)
+            << "HTTP request " << op->getHandle()
+            << " succeeded on retry "
+            << op->mPolicyRetries << "."
+            << LL_ENDL;
     }
 
     op->stageFromActive(mService);
 
-    HTTPStats::instance().recordResultCode(op->mStatus.getType());
-    return false;                       // not active
-}
+    HTTPStats::instance().recordResultCode(
+        op->mStatus.getType());
 
+    return false;
+}
 
 HttpPolicyClass & HttpPolicy::getClassOptions(HttpRequest::policy_t pclass)
 {
@@ -427,7 +425,6 @@ HttpPolicyClass & HttpPolicy::getClassOptions(HttpRequest::policy_t pclass)
 
     return mClasses[pclass]->mOptions;
 }
-
 
 int HttpPolicy::getReadyCount(HttpRequest::policy_t policy_class) const
 {

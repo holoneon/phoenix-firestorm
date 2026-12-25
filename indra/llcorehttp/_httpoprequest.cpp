@@ -260,6 +260,9 @@ void HttpOpRequest::visitNotifier(HttpRequest * request)
     {
         HttpResponse * response = new HttpResponse();
         response->setStatus(mStatus);
+        response->setExpectedStatus(
+            mReqOptions &&
+            mReqOptions->isExpectedHttpStatus(mStatus));
         response->setBody(mReplyBody);
         response->setHeaders(mReplyHeaders);
         response->setRequestURL(mReqURL);
