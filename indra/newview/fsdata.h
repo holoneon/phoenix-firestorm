@@ -42,7 +42,6 @@ class FSData : public LLSingleton<FSData>
 public:
     void startDownload();
     void downloadAgents();
-    void processResponder(const LLSD& content, const std::string& url, bool save_to_file, const LLDate& last_modified);
     void addAgents();
 
     LLSD resolveClientTag(const LLUUID& id, bool new_system, const LLColor4& new_system_color) const;
@@ -89,7 +88,6 @@ private:
     static void sendInfo(const LLUUID& destination, const LLUUID& sessionid, const std::string& my_name, EInstantMessage dialog);
     void processAssets(const LLSD& assets);
     void processAgents(const LLSD& data);
-    void saveLLSD(const LLSD& data, const std::string& filename, const LLDate& last_modified);
     bool loadFromFile(LLSD& data, std::string filename);
     void processData(const LLSD& fs_data);
     void processClientTags(const LLSD& tags);
@@ -102,21 +100,10 @@ private:
     uuid_set_t mSupportGroup;
     uuid_set_t mTestingGroup;
 
-    LLSD mHeaders;
     LLSD mLegacyClientList;
     LLSD mRandomMOTDs;
 
-    std::string mFSdataFilename;
-    std::string mFSdataDefaultsFilename;
-    std::string mFSdataDefaultsUrl;
-    std::string mAgentsFilename;
-    std::string mAssetsFilename;
     std::string mClientTagsFilename;
-
-    std::string mBaseURL;
-    std::string mFSDataURL;
-    std::string mAgentsURL;
-    std::string mAssetsURL;
 
     std::string mSecondLifeMOTD;
     std::string mOpenSimMOTD;

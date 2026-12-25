@@ -758,32 +758,26 @@ void LLScriptEdCore::processKeywords(bool luau_language)
     }
 
 #ifdef OPENSIM
+    // Holoneon: Use bundled script definitions only.
+    // Do not load previously downloaded external definitions.
+
     if (LLGridManager::getInstance()->isInOpenSim())
     {
-        std::string filename = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "scriptlibrary_ossl.xml");
-        if (LLFile::isfile(filename))
-        {
-            mEditor->loadKeywords(filename, funcs, tooltips, color);
-        }
-        else
-        {
-            mEditor->loadKeywords(gDirUtilp->getExpandedFilename(LL_PATH_APP_SETTINGS, "scriptlibrary_ossl.xml"), funcs, tooltips, color);
-        }
+        mEditor->loadKeywords(
+            gDirUtilp->getExpandedFilename(
+                LL_PATH_APP_SETTINGS, "scriptlibrary_ossl.xml"),
+            funcs, tooltips, color);
     }
 
     if (LLGridManager::getInstance()->isInAuroraSim())
     {
-        std::string filename = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "scriptlibrary_aa.xml");
-        if (LLFile::isfile(filename))
-        {
-            mEditor->loadKeywords(filename, funcs, tooltips, color);
-        }
-        else
-        {
-            mEditor->loadKeywords(gDirUtilp->getExpandedFilename(LL_PATH_APP_SETTINGS, "scriptlibrary_aa.xml"), funcs, tooltips, color);
-        }
+        mEditor->loadKeywords(
+            gDirUtilp->getExpandedFilename(
+                LL_PATH_APP_SETTINGS, "scriptlibrary_aa.xml"),
+            funcs, tooltips, color);
     }
 #endif // OPENSIM
+
     // </FS:Ansariel>
 
     mEditor->loadKeywords();

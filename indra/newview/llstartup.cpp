@@ -3209,17 +3209,13 @@ bool idle_startup()
 #ifdef OPENSIM
         if (LLGridManager::getInstance()->isInOpenSim())
         {
-            if (!gScriptLibrary.loadLibrary(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "scriptlibrary_ossl.xml")))
-            {
-                gScriptLibrary.loadLibrary(gDirUtilp->getExpandedFilename(LL_PATH_APP_SETTINGS, "scriptlibrary_ossl.xml"));
-            }
+            gScriptLibrary.loadLibrary(gDirUtilp->getExpandedFilename(
+                LL_PATH_APP_SETTINGS, "scriptlibrary_ossl.xml"));
         }
         if (LLGridManager::getInstance()->isInAuroraSim())
         {
-            if (!gScriptLibrary.loadLibrary(gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "scriptlibrary_aa.xml")))
-            {
-                gScriptLibrary.loadLibrary(gDirUtilp->getExpandedFilename(LL_PATH_APP_SETTINGS, "scriptlibrary_aa.xml"));
-            }
+            gScriptLibrary.loadLibrary(gDirUtilp->getExpandedFilename(
+                LL_PATH_APP_SETTINGS, "scriptlibrary_aa.xml"));
         }
 #endif // OPENSIM
         do_startup_frame();
