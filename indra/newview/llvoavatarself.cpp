@@ -2902,9 +2902,9 @@ bool LLVOAvatarSelf::updateAvatarRezMetrics(bool force_send)
     return false;
 }
 
-void LLVOAvatarSelf::addMetricsTimerRecord(const LLSD& record)
+void LLVOAvatarSelf::addMetricsTimerRecord(const LLSD& /*record*/)
 {
-    mPendingTimerRecords.push_back(record);
+    // Holoneon: do not accumulate records for telemetry uploads.
 }
 
 bool operator<(const LLSD& a, const LLSD& b)
@@ -2953,19 +2953,9 @@ LLSD summarize_by_buckets(std::vector<LLSD> in_records,
 
 void LLVOAvatarSelf::sendViewerAppearanceChangeMetrics()
 {
-    std::string caps_url;
-    if (getRegion())
-    {
-        // runway - change here to activate.
-        caps_url = getRegion()->getCapability("ViewerMetrics");
-    }
-    if (!caps_url.empty())
-    {
-
-        LLCoros::instance().launch("LLVOAvatarSelf::appearanceChangeMetricsCoro",
-            boost::bind(&LLVOAvatarSelf::appearanceChangeMetricsCoro, this, caps_url));
-        mTimeSinceLastRezMessage.reset();
-    }
+    // Holoneon: do not upload avatar appearance telemetry.
+    mPendingTimerRecords.clear();
+    mTimeSinceLastRezMessage.reset();
 }
 
 const LLUUID& LLVOAvatarSelf::grabBakedTexture(EBakedTextureIndex baked_index) const
