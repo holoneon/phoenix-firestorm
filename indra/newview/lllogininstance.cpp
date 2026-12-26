@@ -338,6 +338,30 @@ LLSD LLLoginInstance::getResponse()
     return mResponseData;
 }
 
+// Holoneon: generate a random 128-bit identifier with no hardware data.
+static std::string generateEphemeralLoginId()
+{
+    unsigned char bytes[16];
+
+    if (RAND_bytes(bytes, sizeof(bytes)) != 1)
+    {
+        return std::string();
+    }
+
+    static constexpr char hex[] = "0123456789abcdef";
+
+    std::string result;
+    result.reserve(32);
+
+    for (unsigned char byte : bytes)
+    {
+        result.push_back(hex[byte >> 4]);
+        result.push_back(hex[byte & 0x0f]);
+    }
+
+    return result;
+}
+
 void LLLoginInstance::constructAuthParams(LLPointer<LLCredential> user_credential)
 {
     // Set up auth request options.
@@ -401,27 +425,31 @@ void LLLoginInstance::constructAuthParams(LLPointer<LLCredential> user_credentia
 
     LLSD request_params;
 
-    unsigned char hashed_unique_id_string[MD5HEX_STR_SIZE];
-    if ( ! llHashedUniqueID(hashed_unique_id_string) )
+    // Generate once per viewer process, not once per login request.
+    static const std::string processMac = generateEphemeralLoginId();
+    static const std::string processId0 = generateEphemeralLoginId();
+
+    if (processMac.empty() || processId0.empty())
     {
-
-        LL_WARNS("LLLogin") << "Not providing a unique id in request params" << LL_ENDL;
-
+        LL_ERRS("LLLogin")
+            << "Unable to generate ephemeral login identifiers"
+            << LL_ENDL;
     }
+
     request_params["start"] = construct_start_string();
     request_params["agree_to_tos"] = false; // Always false here. Set true in
     request_params["read_critical"] = false; // handleTOSResponse
     request_params["last_exec_event"] = mLastExecEvent;
     request_params["last_exec_duration"] = mLastExecDuration;
     request_params["last_exec_session_id"] = mLastAgentSessionId.asString();
-    request_params["mac"] = (char*)hashed_unique_id_string;
+    request_params["mac"] = processMac;
     request_params["version"] = LLVersionInfo::instance().getVersion();
     request_params["channel"] = LLVersionInfo::instance().getChannel();
     request_params["platform"] = mPlatform;
     request_params["address_size"] = ADDRESS_SIZE;
     request_params["platform_version"] = mPlatformVersion;
     request_params["platform_string"] = mPlatformVersionName;
-    request_params["id0"] = mSerialNumber;
+    request_params["id0"] = processId0;
     request_params["host_id"] = gSavedSettings.getString("HostID");
     request_params["extended_errors"] = true; // request message_id and message_args
     request_params["token"] = "";
