@@ -3556,56 +3556,7 @@ void validate_release_notes_coro(const std::string url)
 */
 void show_release_notes_if_required()
 {
-    static bool release_notes_shown = false;
-    // We happen to know that instantiating LLVersionInfo implicitly
-    // instantiates the LLEventMailDrop named "relnotes", which we (might) use
-    // below. If viewer release notes stop working, might be because that
-    // LLEventMailDrop got moved out of LLVersionInfo and hasn't yet been
-    // instantiated.
-    if (release_notes_shown
-        || LLVersionInfo::instance().getChannelAndVersion() == gLastRunVersion
-        || gSavedSettings.getBOOL("FirstLoginThisInstall")) // New users don't need to see release notes
-    {
-        return;
-    }
-    S32 mode = gSavedSettings.getS32("UpdaterShowReleaseNotes");
-    if (mode == 0)
-    {
-        return;
-    }
-    if (mode == 2 // Show even for test builds
-        || LLVersionInfo::instance().getViewerMaturity() != LLVersionInfo::TEST_VIEWER) // don't show Release Notes for the test builds
-
-    {
-
-#if LL_RELEASE_FOR_DOWNLOAD
-        if (!gSavedSettings.getBOOL("CmdLineSkipUpdater"))
-        {
-            // Instantiate a "relnotes" listener which assumes any arriving event
-            // is the release notes URL string. Since "relnotes" is an
-            // LLEventMailDrop, this listener will be invoked whether or not the
-            // URL has already been posted. If so, it will fire immediately;
-            // otherwise it will fire whenever the URL is (later) posted. Either
-            // way, it will display the release notes as soon as the URL becomes
-            // available.
-            LLEventPumps::instance().obtain("relnotes").listen(
-                "showrelnotes",
-                [](const LLSD& url) {
-                    LLCoros::instance().launch("releaseNotesCoro",
-                    boost::bind(&validate_release_notes_coro, url.asString()));
-                return false;
-            });
-        }
-        else
-#endif // LL_RELEASE_FOR_DOWNLOAD
-        {
-            LLSD info(LLAppViewer::instance()->getViewerInfo());
-            std::string url = info["VIEWER_RELEASE_NOTES_URL"].asString();
-            LLCoros::instance().launch("releaseNotesCoro",
-                                       boost::bind(&release_notes_coro, url));
-        }
-        release_notes_shown = true;
-    }
+    // Holoneon: release notes are opened only by user request.
 }
 
 // <FS:CR> Ditch the first run modal. Assume the user already has an account.

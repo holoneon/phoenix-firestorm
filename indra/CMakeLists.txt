@@ -24,6 +24,9 @@ project(${ROOT_PROJECT_NAME})
 
 set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake"  "${CMAKE_CURRENT_BINARY_DIR}")
 
+# Holoneon: automatic viewer updates are disabled.
+set(USE_VELOPACK OFF CACHE BOOL "Velopack disabled" FORCE)
+
 include(conanbuildinfo OPTIONAL RESULT_VARIABLE USE_CONAN )
 if( USE_CONAN )
     set( USE_CONAN ON )

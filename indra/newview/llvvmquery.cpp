@@ -71,7 +71,7 @@ namespace
         return "unknown";
     }
 
-    void query_vvm_coro()
+    [[maybe_unused]] void query_vvm_coro()
     {
         // Get base URL from grid manager
         std::string base_url = LLGridManager::getInstance()->getUpdateServiceURL();
@@ -184,6 +184,5 @@ namespace
 
 void initVVMUpdateCheck()
 {
-    LL_INFOS("VVM") << "Initializing VVM update check" << LL_ENDL;
-    LLCoros::instance().launch("VVMUpdateCheck", &query_vvm_coro);
+    // Holoneon: viewer updates are installed manually.
 }
