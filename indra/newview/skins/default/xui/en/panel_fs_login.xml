@@ -24,6 +24,20 @@
   <string name="ServerComboTooltip">
     An existing grid or a grid URI
   </string>
+  <text
+    name="welcome_unavailable"
+    follows="all"
+    layout="topleft"
+    left="0"
+    top="18"
+    height="670"
+    width="1024"
+    font="SansSerifLarge"
+    halign="center"
+    valign="center"
+    mouse_opaque="false">
+    Welcome page not available
+  </text>
   <web_browser
       tab_stop="false"
       trusted_content="true"

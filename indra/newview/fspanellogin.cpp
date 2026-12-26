@@ -491,11 +491,9 @@ void FSPanelLogin::showLoginWidgets()
         // *NOTE: Mani - This may or may not be obselete code.
         // It seems to be part of the defunct? reg-in-client project.
         sInstance->getChildView("login_widgets")->setVisible( true);
-        LLMediaCtrl* web_browser = sInstance->getChild<LLMediaCtrl>("login_html");
 
-        // *TODO: Append all the usual login parameters, like first_login=Y etc.
-        std::string splash_screen_url = LLGridManager::getInstance()->getLoginPage();
-        web_browser->navigateTo( splash_screen_url, HTTP_CONTENT_TEXT_HTML );
+        loadLoginPage();
+
         LLUICtrl* username_combo = sInstance->getChild<LLUICtrl>("username_combo");
         username_combo->setFocus(true);
     }
@@ -931,6 +929,37 @@ void FSPanelLogin::loadLoginPage()
         login_page = LLURI(force_login_url);
     }
 
+    // Holoneon: Do not use the external Firestorm fallback.
+    std::string host = login_page.hostName();
+    LLStringUtil::toLower(host);
+
+    const std::string path = login_page.path();
+
+    const bool old_default =
+        (host == "phoenixviewer.com" ||
+         host == "www.phoenixviewer.com") &&
+        (path == "/app/loginV3/" ||
+         path == "/app/loginV3");
+
+    LLMediaCtrl* browser =
+        sInstance->getChild<LLMediaCtrl>("login_html");
+
+    const bool unavailable = login_page.asString().empty() ||
+                             old_default;
+
+    sInstance->getChildView("welcome_unavailable")
+        ->setVisible(unavailable);
+
+    const bool was_visible = browser->getVisible();
+
+    browser->setVisible(!unavailable);
+
+    if (unavailable)
+    {
+        browser->unloadMediaSource();
+        return;
+    }
+
     // Language
     params["lang"] = LLUI::getLanguage();
 
@@ -991,7 +1020,8 @@ void FSPanelLogin::loadLoginPage()
                                      params));
 
     LLMediaCtrl* web_browser = sInstance->getChild<LLMediaCtrl>("login_html");
-    if (web_browser->getCurrentNavUrl() != login_uri.asString())
+    if (!was_visible ||
+        web_browser->getCurrentNavUrl() != login_uri.asString())
     {
         LL_DEBUGS("AppInit") << "loading:    " << login_uri << LL_ENDL;
         web_browser->navigateTo( login_uri.asString(), HTTP_CONTENT_TEXT_HTML );

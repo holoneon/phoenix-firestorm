@@ -150,7 +150,7 @@ void gridDownloadComplete(const LLSD& aData, LLGridManager* mOwner, GridEntry* m
     }
 }
 
-const char* DEFAULT_LOGIN_PAGE = "https://phoenixviewer.com/app/loginV3/";
+const char* DEFAULT_LOGIN_PAGE = "";
 
 const char* SYSTEM_GRID_SLURL_BASE     = "secondlife://%s/secondlife/";
 const char* MAIN_GRID_SLURL_BASE       = "https://maps.secondlife.com/secondlife/";
@@ -182,7 +182,6 @@ void LLGridManager::initGrids()
 #ifndef SINGLEGRID
     std::string grid_file        = gDirUtilp->getExpandedFilename(LL_PATH_APP_SETTINGS, "grids.xml");
     std::string grid_user_file   = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "grids.user.xml");
-    std::string grid_remote_file = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "grids.remote.xml");
 
     mGridFile = grid_user_file;
 #endif
@@ -190,7 +189,6 @@ void LLGridManager::initGrids()
     initSystemGrids();
 #ifndef SINGLEGRID
     initGridList(grid_file, FINISH);
-    initGridList(grid_remote_file, FINISH);
     initGridList(grid_user_file, FINISH);
 #endif
 

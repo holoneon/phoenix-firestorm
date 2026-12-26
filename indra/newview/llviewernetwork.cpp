@@ -62,16 +62,16 @@ const std::string  GRID_LOGIN_IDENTIFIER_TYPES = "login_identifier_types";
 const std::string GRID_SLURL_BASE = "slurl_base";
 const std::string GRID_APP_SLURL_BASE = "app_slurl_base";
 
-const std::string DEFAULT_LOGIN_PAGE = "https://phoenixviewer.com/app/loginV3/";
+const std::string DEFAULT_LOGIN_PAGE = "";
 
-const std::string MAIN_GRID_LOGIN_URI = "https://login.agni.lindenlab.com/cgi-bin/login.cgi";
+const std::string MAIN_GRID_LOGIN_URI = "";
 
-const std::string SL_UPDATE_QUERY_URL = "https://update.secondlife.com/update";
+const std::string SL_UPDATE_QUERY_URL = "";
 
-const std::string MAIN_GRID_SLURL_BASE = "https://maps.secondlife.com/secondlife/";
+const std::string MAIN_GRID_SLURL_BASE = "";
 const std::string SYSTEM_GRID_APP_SLURL_BASE = "secondlife:///app";
 
-const std::string MAIN_GRID_WEB_PROFILE_URL = "https://my.secondlife.com/";
+const std::string MAIN_GRID_WEB_PROFILE_URL = "";
 
 const char* SYSTEM_GRID_SLURL_BASE = "secondlife://%s/secondlife/";
 const char* DEFAULT_SLURL_BASE = "https://%s/region/";

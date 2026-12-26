@@ -19,12 +19,12 @@
             <undef />
         <key>loginuri</key>
             <array>
-                <string>http://localhost:9000</string>
+                <string></string>
             </array>
         <key>name</key>
-            <string>localhost:9000</string>
+            <string></string>
         <key>slurl_base</key>
-            <string>hop://localhost:9000/</string>
+            <string></string>
         </map>        
         <key>util.aditi.lindenlab.com</key>
         <map>
@@ -37,25 +37,25 @@
         <key>gridnick</key>
             <string>aditi</string>
         <key>helperuri</key>
-            <string>https://secondlife.aditi.lindenlab.com/helpers/</string>
+            <string></string>
         <key>login_identifier_types</key>
             <array>
                 <string>agent</string>
             </array>
         <key>loginpage</key>
-            <string>https://phoenixviewer.com/app/loginV3/</string>
+            <string></string>
         <key>loginuri</key>
             <array>
-                <string>https://login.aditi.lindenlab.com/cgi-bin/login.cgi</string>
+                <string></string>
             </array>
             <key>name</key>
             <string>util.aditi.lindenlab.com</string>
             <key>slurl_base</key>
-            <string>secondlife://util.aditi.lindenlab.com/secondlife/</string>
+            <string></string>
             <key>system_grid</key>
             <integer>1</integer>
             <key>web_profile_url</key>
-            <string>https://my.aditi.lindenlab.com/</string>
+            <string></string>
         </map>
         <key>util.agni.lindenlab.com</key>
         <map>
@@ -70,25 +70,25 @@
             <key>gridnick</key>
             <string>agni</string>
         <key>helperuri</key>
-        <string>https://secondlife.com/helpers/</string>
+        <string></string>
         <key>login_identifier_types</key>
         <array>
             <string>agent</string>
         </array>
         <key>loginpage</key>
-        <string>https://phoenixviewer.com/app/loginV3/</string>
+        <string></string>
         <key>loginuri</key>
         <array>
-            <string>https://login.agni.lindenlab.com/cgi-bin/login.cgi</string>
+            <string></string>
         </array>
         <key>name</key>
         <string>util.agni.lindenlab.com</string>
         <key>slurl_base</key>
-        <string>http://maps.secondlife.com/secondlife/</string>
+        <string></string>
         <key>system_grid</key>
         <integer>1</integer>
         <key>web_profile_url</key>
-        <string>https://my.secondlife.com/</string>
+        <string></string>
         </map>
     </map>
 </llsd>
