@@ -2757,6 +2757,13 @@
         </menu_item_check>
         
         <menu_item_call
+         label="Viewer Diagnostics..."
+         name="Holoneon Diagnostics">
+            <menu_item_call.on_click
+             function="Floater.Show"
+             parameter="holoneon_diagnostics" />
+        </menu_item_call>
+        <menu_item_call
          label="Firestorm Wiki"
          name="Firestorm Wiki"
 	     shortcut="F1">

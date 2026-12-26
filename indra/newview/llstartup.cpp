@@ -488,158 +488,6 @@ void pump_idle_startup_network(void)
 //
 // <AW: opensim>
 static bool sGridListRequestReady = false;
-void downloadGridlistComplete( LLSD const &aData )
-{
-    LL_DEBUGS() << aData << LL_ENDL;
-
-    LLSD header = aData[ LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS ][ LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS_HEADERS];
-
-    LLDate lastModified;
-    if (header.has("last-modified"))
-    {
-        lastModified.secondsSinceEpoch( FSCommon::secondsSinceEpochFromString( "%a, %d %b %Y %H:%M:%S %ZP", header["last-modified"].asString() ) );
-    }
-
-    LLSD data = aData;
-    data.erase( LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS );
-
-    std::string filename = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "grids.remote.xml");
-
-    llofstream out_file;
-    out_file.open(filename.c_str());
-    LLSDSerialize::toPrettyXML( data, out_file);
-    out_file.close();
-    LL_INFOS() << "GridListRequest: got new list." << LL_ENDL;
-    sGridListRequestReady = true;
-}
-
-void downloadGridlistError( LLSD const &aData, std::string const &aURL )
-{
-    LLCore::HttpStatus status = LLCoreHttpUtil::HttpCoroutineAdapter::getStatusFromLLSD(aData);
-
-    if (status.getType() == HTTP_NOT_MODIFIED)
-    {
-        LL_INFOS("fsdata") << "Didn't download grid list from " << aURL << " - no newer version available" << LL_ENDL;
-    }
-    else
-    {
-        LL_WARNS() << "Failed to download grid list from " << aURL << LL_ENDL;
-    }
-
-    sGridListRequestReady = true;
-}
-
- void downloadGridstatusComplete(LLSD const &aData)
-{
-    LLSD header = aData[ LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS ][ LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS_HEADERS];
-    const LLSD::Binary &rawData = aData[LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS_RAW].asBinary();
-
-    if (rawData.size() == 0)
-    {
-        FSCommon::report_to_nearby_chat(LLTrans::getString("SLGridStatusInvalidMsg"));
-        LL_WARNS("SLGridStatusResponder") << "Error - empty output" << LL_ENDL;
-        return;
-    }
-
-    std::string fetchedNews;
-    fetchedNews.assign( rawData.begin(), rawData.end() );
-
-    size_t itemStart = fetchedNews.find("<item>");
-    size_t itemEnd = fetchedNews.find("</item>");
-    if (itemEnd != std::string::npos && itemStart != std::string::npos)
-    {
-        // Isolate latest news data
-        itemStart += 6;
-        std::string theNews = fetchedNews.substr(itemStart, itemEnd - itemStart);
-
-        // Check for and remove CDATA characters if they're present
-        size_t titleStart = theNews.find("<title><![CDATA[");
-        if (titleStart != std::string::npos)
-        {
-            theNews.replace(titleStart, 16, "<title>");
-        }
-        size_t titleEnd = theNews.find("]]></title>");
-        if (titleEnd != std::string::npos)
-        {
-            theNews.replace(titleEnd, 11, "</title>");
-        }
-        size_t descStart = theNews.find("<description><![CDATA[");
-        if (descStart != std::string::npos)
-        {
-            theNews.replace(descStart, 22, "<description>");
-        }
-        size_t descEnd = theNews.find("]]></description>");
-        if (descEnd != std::string::npos)
-        {
-            theNews.replace(descEnd, 17, "</description>");
-        }
-        size_t linkStart = theNews.find("<link><![CDATA[");
-        if (linkStart != std::string::npos)
-        {
-            theNews.replace(linkStart, 15, "<link>");
-        }
-        size_t linkEnd = theNews.find("]]></link>");
-        if (linkEnd != std::string::npos)
-        {
-            theNews.replace(linkEnd, 10, "</link>");
-        }
-
-        // Get indexes
-        titleStart = theNews.find("<title>");
-        descStart = theNews.find("<description>");
-        linkStart = theNews.find("<link>");
-        titleEnd = theNews.find("</title>");
-        descEnd = theNews.find("</description>");
-        linkEnd = theNews.find("</link>");
-
-        if (titleStart != std::string::npos &&
-            descStart != std::string::npos &&
-            linkStart != std::string::npos &&
-            titleEnd != std::string::npos &&
-            descEnd != std::string::npos &&
-            linkEnd != std::string::npos)
-        {
-            titleStart += 7;
-            descStart += 13;
-            linkStart += 6;
-            std::string newsTitle = theNews.substr(titleStart, titleEnd - titleStart);
-            std::string newsDesc = theNews.substr(descStart, descEnd - descStart);
-            std::string newsLink = theNews.substr(linkStart, linkEnd - linkStart);
-            LLStringUtil::trim(newsTitle);
-            LLStringUtil::trim(newsDesc);
-            LLStringUtil::trim(newsLink);
-            FSCommon::report_to_nearby_chat("[ " + newsTitle + " ] " + newsDesc + " [ " + newsLink + " ]");
-        }
-        else
-        {
-            FSCommon::report_to_nearby_chat(LLTrans::getString("SLGridStatusInvalidMsg"));
-            LL_WARNS("SLGridStatusResponder") << "Error - inner tag(s) missing" << LL_ENDL;
-        }
-    }
-    else
-    {
-        FSCommon::report_to_nearby_chat(LLTrans::getString("SLGridStatusInvalidMsg"));
-        LL_WARNS("SLGridStatusResponder") << "Error - output without </item>" << LL_ENDL;
-    }
-}
-
-void downloadGridstatusError(LLSD const &aData, std::string const &aURL)
-{
-    LLCore::HttpStatus status = LLCoreHttpUtil::HttpCoroutineAdapter::getStatusFromLLSD(aData);
-    LL_WARNS("SLGridStatusResponder") << "Error - status " << status.getType() << LL_ENDL;
-
-    if (status.getType() == HTTP_INTERNAL_ERROR)
-    {
-        FSCommon::report_to_nearby_chat(LLTrans::getString("SLGridStatusTimedOut"));
-    }
-    else
-    {
-        LLStringUtil::format_map_t args;
-        args["STATUS"] = llformat("%d", status.getType());
-        FSCommon::report_to_nearby_chat(LLTrans::getString("SLGridStatusOtherError", args));
-    }
-}
-// </FS:PP>
 
 // <FS:Ansariel> Check for test build expiration
 bool is_testbuild_expired()
@@ -1078,27 +926,8 @@ bool idle_startup()
 
 // <AW: opensim>
 #ifndef SINGLEGRID
-        if(!gSavedSettings.getBOOL("GridListDownload"))
-        {
-            sGridListRequestReady = true;
-        }
-        else
-        {
-            std::string filename = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, "grids.remote.xml");
-
-            llstat file_stat; //platform independent wrapper for stat
-            time_t last_modified = 0;
-
-            if(!LLFile::stat(filename, &file_stat))//exists
-            {
-                last_modified = file_stat.st_mtime;
-            }
-
-            std::string url = gSavedSettings.getString("GridListDownloadURL");
-            FSCoreHttpUtil::callbackHttpGet(url, last_modified, boost::bind(downloadGridlistComplete, _1), boost::bind(downloadGridlistError, _1, url));
-        }
-#else
-        sGridListRequestReady = true;
+    // Holoneon: Never download an external grid directory.
+    sGridListRequestReady = true;
 #endif
 
 #ifdef OPENSIM // <FS:AW optional opensim support>
@@ -3523,13 +3352,6 @@ bool idle_startup()
             FSCommon::report_to_nearby_chat(gAgent.mMOTD);
         }
         // </FS:Techwolf Lupindo>
-        // <FS:PP>
-        if (gSavedSettings.getBOOL("AutoQueryGridStatus"))
-        {
-            FSCoreHttpUtil::callbackHttpGetRaw(gSavedSettings.getString("AutoQueryGridStatusURL"),
-                downloadGridstatusComplete, [](const LLSD& data) { downloadGridstatusError(data, gSavedSettings.getString("AutoQueryGridStatusURL")); });
-        }
-        // </FS:PP>
 
         // <FS:PP> Restore open IMs from previous session
         if (gSavedSettings.getBOOL("FSRestoreOpenIMs"))

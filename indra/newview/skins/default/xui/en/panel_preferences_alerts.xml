@@ -61,15 +61,6 @@
      tool_tip="Displays a notice if the simulator version changes during a teleport or while crossing a region."
      width="450"/>
     <check_box
-     control_name="AutoQueryGridStatus"
-     height="16"
-     label="Query status.secondlifegrid.net for latest news at login"
-     layout="topleft"
-     name="AutoQueryGridStatus"
-     top_pad="3"
-     width="450"/>
-
-    <check_box
       control_name="FSEnableGrowl"
       height="16"
       label="Enable Growl Notifications"

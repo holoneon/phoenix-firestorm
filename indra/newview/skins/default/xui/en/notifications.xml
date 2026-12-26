@@ -2552,6 +2552,14 @@ Unable to encode file: [FILE]
 
   <notification
    icon="alertmodal.tga"
+   name="HoloneonPreviousSessionInterrupted"
+   type="alertmodal">
+   The previous viewer session did not shut down normally. A crash, system shutdown or forced termination may have occurred. You can review local diagnostic information to help identify the problem. This notification does not send any diagnostic information.
+   <usetemplate name="okcancelbuttons" yestext="View Diagnostics" notext="Dismiss"/>
+  </notification>
+
+  <notification
+   icon="alertmodal.tga"
    name="HoloneonCredentialStoreUnavailable"
    type="alertmodal">
    Holoneon could not read or safely save your protected credentials. You can still log in, but changes to remembered passwords will not be saved during this session. Existing credential files have not been overwritten. Check that your operating system keyring is available and unlocked, and close any other Holoneon viewer instances before restarting.

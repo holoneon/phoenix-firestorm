@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<floater
+ name="floater_diagnostics"
+ title="Viewer Diagnostics"
+ layout="topleft"
+ positioning="centered"
+ width="740"
+ height="520"
+ min_width="740"
+ min_height="400"
+ can_resize="true"
+ save_rect="false">
+    <text name="intro" layout="topleft" follows="top|left|right"
+          top="12" left="12" width="716" height="34" wrap="true">
+        Diagnostic information stays local. Raw logs may contain private information; review them before sharing.
+    </text>
+    <button name="summary_btn" label="System Summary" layout="topleft"
+            follows="top|left" top="52" left="12" width="137" height="25"/>
+    <button name="previous_btn" label="Previous Log" layout="topleft"
+            follows="top|left" top="52" left="155" width="137" height="25"/>
+    <button name="current_btn" label="Current Log" layout="topleft"
+            follows="top|left" top="52" left="298" width="137" height="25"/>
+    <text name="diagnostic_status" layout="topleft" follows="top|left|right"
+          top="84" left="12" width="716" height="20"/>
+    <text_editor name="diagnostic_text" layout="topleft" follows="all"
+                 top="108" left="12" width="716" height="358"
+                 read_only="true" parse_urls="false" parse_highlights="false"
+                 max_length="262144" word_wrap="true" font="Monospace"/>
+    <button name="folder_btn" label="Open Log Folder" layout="topleft"
+            follows="bottom|left" top="481" left="12" width="160" height="26"/>
+    <button name="copy_btn" label="Copy System Summary" layout="topleft"
+            follows="bottom|left" top="481" left="180" width="180" height="26"/>
+</floater>

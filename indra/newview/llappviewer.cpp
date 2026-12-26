@@ -247,6 +247,7 @@
 #include "llfloaterpreference.h"
 #include "llfloatermemleak.h"
 #include "llfloaterreg.h"
+#include "llfloaterdiagnostics.h"
 #include "llfloatersimplesnapshot.h"
 #include "llfloatersnapshot.h"
 #include "llfloaterflickr.h"
@@ -1540,6 +1541,19 @@ bool LLAppViewer::init()
         gDirUtilp->deleteDirAndContents(gDirUtilp->getDumpLogsDirPath());
     }
 #endif
+    if (!mSecondInstance && !gNonInteractive && !gGPUBenchmarkMode &&
+        gLastExecEvent != LAST_EXEC_NORMAL)
+    {
+        LLNotificationsUtil::add("HoloneonPreviousSessionInterrupted", LLSD(), LLSD(),
+            [](const LLSD& notification, const LLSD& response)
+            {
+                if (LLNotificationsUtil::getSelectedOption(notification, response) == 0)
+                {
+                    LLFloaterReg::showInstance("holoneon_diagnostics");
+                }
+            });
+    }
+
     LL_PROFILER_FRAME_END;
     return true;
 }
@@ -2917,7 +2931,9 @@ void LLAppViewer::initLoggingAndGetLastDuration()
             // Is this even useful?
             // Originally this wa used to store states, but I don't think it's practical with bugsplat attributes.
             // So it just spams files now.
-            LLError::logToFile(gDirUtilp->getDumpLogsDirPath(uid.asString() + ".log"));
+            const std::string log_file = gDirUtilp->getDumpLogsDirPath(uid.asString() + ".log");
+            LLError::logToFile(log_file);
+            LLFloaterDiagnostics::setLogFiles(log_file, std::string());
         }
     }
     else
@@ -2974,10 +2990,12 @@ void LLAppViewer::initLoggingAndGetLastDuration()
         }
 
         // Rename current log file to ".old"
-        LLFile::rename(log_file, old_log_file);
+        const bool previous_log_available = LLFile::rename(log_file, old_log_file) == 0;
 
         // Set the log file.
         LLError::logToFile(log_file);
+        LLFloaterDiagnostics::setLogFiles(
+            log_file, previous_log_available ? old_log_file : std::string());
         LL_INFOS() << "Started logging to " << log_file << LL_ENDL;
         if (!duration_log_msg.empty())
         {

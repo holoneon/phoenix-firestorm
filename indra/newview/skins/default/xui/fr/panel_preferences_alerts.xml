@@ -5,7 +5,6 @@
 			<check_box label="Me notifier quand je dépense ou reçois des L$" name="notify_money_change_checkbox"/>
 			<check_box name="FSPaymentInfoInChat" label="Signaler les transactions de L$ dans le chat local plutôt que dans les toasts"/>
 			<check_box label="Me notifier si la version du simulateur varie lorsque je change de région" name="FSShowServerVersionChangeNotice" tool_tip="Affiche une notification si la version du simulateur varie lors d'une téléportation ou lorsque vous entrez dans une région."/>
-			<check_box label="Interroger status.secondlifegrid.net pour les dernières nouvelles à la connexion" name="AutoQueryGridStatus"/>
 			<check_box label="Activer les notifications Growl" name="notify_growl_checkbox"/>
 			<check_box name="notify_growl_always_checkbox" label="Affiche les notifications Growl même lorsque Firestorm est actif"/>
 			<check_box name="FSFilterGrowlKeywordDuplicateIMs" label="Filtrer les IM en doublon s'ils ont déjà été affichés par une alerte par mot-clé"/>
