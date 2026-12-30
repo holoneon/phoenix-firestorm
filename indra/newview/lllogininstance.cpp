@@ -93,7 +93,7 @@ namespace
             return "https://simbeach.com/mkey/viewer-mfa?attempt=";
         if (uri == "https://login.holoneon.com/" || uri == "https://login.holoneon.com" ||
             uri == "https://login.holoneon.com/cgi-bin/login.cgi")
-            return "https://holoneon.com/mkey/viewer-mfa?attempt=";
+            return "https://login.holoneon.com/mkey/viewer-mfa?attempt=";
         return {};
     }
 
